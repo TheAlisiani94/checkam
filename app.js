@@ -413,7 +413,8 @@ async function runNafdac(q, keep) {
   const exp = q.exp ? q.exp + '-01' : null;
   try { e.res = Api.on ? await Api.rpc('lookup_nafdac', { p_no: q.no, p_lot: q.lot || null, p_exp: exp }) : null; }
   catch (err) { e.res = null; }
-  if (!e.res) e.res = { ok: true, offline: true, shown: q.no.toUpperCase(), products: [], reports: 0, report_states: [], format_ok: true };
+  // No answer (offline, or the lookup isn't available): fall back to NAFDAC's own check.
+  if (!e.res) e.res = { ok: true, offline: navigator.onLine === false, shown: q.no.toUpperCase(), products: [], reports: 0, report_states: [], format_ok: true };
   const pr = e.res.products && e.res.products[0];
   if (pr && pr.gtin) rememberProduct(pr.gtin, [pr.name, pr.strength].filter(Boolean).join(' '), pr.maker);
   if (!keep) { const h = store.get('history', []); h.unshift(e); store.set('history', h.slice(0, 60)); } else updateHistory(e);
@@ -439,8 +440,9 @@ function evalNafdac(e) {
       else if (b.found) { level = 'ok'; stamp = 'Batch OK'; small = 'Not proof of this pack'; title = 'Batch confirmed by the maker'; line = 'The batch' + (b.exp_ok ? ' and expiry match' : ' matches') + ' ' + p.maker + '\'s records. A copied pack could carry the same details, so still check the seal and print.'; add('ok', 'Batch ' + b.lot + ' is on ' + p.maker + '\'s records' + (b.exp ? ', expiring ' + fmtMonth(new Date(b.exp + 'T00:00:00')) : '') + '.'); }
       else add('info', p.maker + ' has not uploaded its batches yet, so the batch could not be checked.');
     } else if (e.match !== 'no' && one && one.has_batches && !e.q.lot) add('info', 'Add the batch and expiry from the pack to check them against ' + p.maker + '\'s records.');
-  } else if (!r.offline) {
-    add('info', 'CheckAm doesn\'t have this number yet: the maker hasn\'t joined. Check it on NAFDAC\'s official site below.');
+  }
+  if (!prods.length) {
+    if (!r.offline) add('info', 'CheckAm doesn\'t have this number yet: the maker hasn\'t joined. Check it on NAFDAC\'s official site below.');
     stamp = 'Check NAFDAC'; small = 'Next step below'; title = 'Check this number on NAFDAC\'s site'; line = 'It takes a minute. Then tell us what it showed.';
     if (e.nafAnswer === 'notfound') { level = 'bad'; stamp = "Don't use"; small = 'Not registered'; title = 'NAFDAC has no record of this number'; line = 'A product with an unregistered number should not be on sale. Don\'t use it, and report it.'; add('bad', 'NAFDAC\'s check found no product with this number.'); }
     else if (e.nafAnswer === 'different') { level = 'bad'; stamp = "Don't use"; small = 'Number misused'; title = 'This number belongs to a different product'; line = 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.'; add('bad', 'NAFDAC lists a different product under this number.'); }
@@ -453,7 +455,7 @@ function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
 function renderNafdac(e, animate) {
   current = e;
-  const r = evalNafdac(e), res = e.res || {}, p = r.product, unknown = !(res.products || []).length && !res.offline;
+  const r = evalNafdac(e), res = e.res || {}, p = r.product, unknown = !(res.products || []).length;
   const shown = res.shown || e.q.no;
   $('s-result').innerHTML =
     '<div class="top" style="margin-bottom:10px"><button class="chip" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><span class="sub" style="font-size:14px">' + esc(ago(e.t)) + '</span></div>' +
@@ -466,7 +468,7 @@ function renderNafdac(e, animate) {
       '<div class="verdict ' + r.level + '" style="--i:0"><h2>' + esc(r.title) + '</h2><p class="sub" style="margin-top:6px">' + esc(r.line) + '</p></div>' +
       (p && e.match == null ? '<div class="ask" style="--i:1"><strong>Does your pack say ' + esc([p.name, p.strength].filter(Boolean).join(' ')) + ', made by ' + esc(p.maker) + '?</strong><div class="row"><button type="button" data-m="yes">Yes, same</button><button type="button" data-m="no">No, different</button></div></div>' : '') +
       (unknown ? '<div class="ask" style="--i:1"><strong>1. Check the number on NAFDAC\'s site</strong><span class="sub">Copy the number, open NAFDAC\'s check, and paste it in "Verify Products". For medicines you can also search the Greenbook.</span>' +
-        '<div class="row" style="flex-wrap:wrap"><button type="button" id="nCopy">Copy ' + esc(shown) + '</button><a class="btn soft small" href="' + NAFDAC_LINKS.verify + '" target="_blank" rel="noopener">Open NAFDAC check</a><a class="btn soft small" href="' + NAFDAC_LINKS.greenbook + '" target="_blank" rel="noopener">Greenbook</a></div>' +
+        '<div class="row" style="flex-wrap:wrap"><button type="button" id="nCopy">Copy number</button><a class="btn soft small" href="' + NAFDAC_LINKS.verify + '" target="_blank" rel="noopener">Open NAFDAC check</a><a class="btn soft small" href="' + NAFDAC_LINKS.greenbook + '" target="_blank" rel="noopener">Greenbook</a></div>' +
         '<strong style="margin-top:12px">2. What did NAFDAC show?</strong><div class="row" style="flex-wrap:wrap">' +
         [['notfound', 'Not found'], ['different', 'A different product'], ['same', 'Same as my pack']].map(([k, l]) => '<button type="button" data-a="' + k + '"' + (e.nafAnswer === k ? ' aria-pressed="true"' : '') + '>' + l + '</button>').join('') + '</div></div>' : '') +
       (p && !e.q.lot && p.has_batches && e.match !== 'no' ? '<div class="ask" style="--i:2"><strong>Check the batch too</strong><div class="row"><input class="input" id="nL2" placeholder="Batch" autocapitalize="characters"><input class="input" id="nE2" type="month" aria-label="Expiry"></div><div class="row"><button type="button" id="nAgain">Check batch</button></div></div>' : '') +
