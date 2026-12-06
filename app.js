@@ -408,7 +408,7 @@ async function runNafdac(q, keep) {
   const p = place();
   const e = keep || { kind: 'nafdac', id: Date.now().toString(36), t: Date.now(), fields: {}, q, res: null, match: null, nafAnswer: null, opts: { city: p.city, state: p.state } };
   e.q = q;
-  $('s-result').innerHTML = '<div class="carton"><div class="flap">Checking…</div><dl><dt>NAFDAC no.</dt><dd>' + esc(q.no) + '</dd></dl></div>';
+  $('s-result').innerHTML = '<div class="carton"><div class="flap">Checking…</div><dl><dt>NAFDAC no.</dt><dd>' + esc(q.no) + '</dd><dt>Asking</dt><dd>NAFDAC\'s Greenbook</dd></dl></div>';
   go('result');
   const exp = q.exp ? q.exp + '-01' : null;
   try { e.res = Api.on ? await Api.rpc('lookup_nafdac', { p_no: q.no, p_lot: q.lot || null, p_exp: exp }) : null; }
@@ -423,56 +423,102 @@ async function runNafdac(q, keep) {
 
 function evalNafdac(e) {
   const r = e.res || { products: [] }, items = [], add = (l, t) => items.push([l, t]);
-  const prods = r.products || [], one = prods.length === 1 ? prods[0] : null;
-  let level = 'warn', stamp = 'Registered', small = 'Pack not confirmed', title = 'Registered number, pack not confirmed', line = 'The number is on record. This does not prove your pack is genuine.';
-  if (r.offline) { add('info', 'You seem to be offline, so CheckAm could not look this number up. Use NAFDAC\'s official check below.'); }
+  const prods = r.products || [], one = prods.length === 1 ? prods[0] : null, p = one || prods[0] || null;
+  const o = r.official || null, rec = o && o.found && o.rows && o.rows.length ? o.rows[0] : null;
+  const greenbookDown = !o || o.error;
+  const today = new Date().toISOString().slice(0, 10);
+  const V = (level, stamp, small, title, line) => ({ level, stamp, small, title, line });
+  let v = V('warn', 'Check NAFDAC', 'Next step below', 'Check this number on NAFDAC\'s site', 'It takes a minute. Then tell us what it showed.');
+  const bad = (stamp, small, title, line) => { v = V('bad', stamp, small, title, line); };
+
+  if (r.offline) add('info', 'You seem to be offline, so CheckAm could not look this number up. Use NAFDAC\'s official check below.');
   if (r.format_ok === false) add('warn', 'This doesn\'t look like the usual NAFDAC number format (like A4-1234). Check you typed it exactly as printed.');
-  if (prods.length) {
-    const p = one || prods[0];
-    add('info', 'On record: ' + [p.name, p.strength, p.form].filter(Boolean).join(', ') + ', made by ' + p.maker + ', a verified CheckAm partner.');
-    if (prods.length > 1) add('info', 'This number covers ' + prods.length + ' products from this maker. Compare carefully.');
-    if (e.match === 'no') { level = 'bad'; stamp = "Don't use"; small = 'Number misused'; title = 'This number belongs to a different product'; line = 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.'; add('bad', 'You said your pack doesn\'t match the registered product. That is a strong sign of a fake.'); }
+
+  // 1. NAFDAC's own record (Greenbook)
+  if (rec) {
+    const what = [rec.name, rec.strength, rec.form].filter(Boolean).join(', ');
+    add('info', 'NAFDAC\'s Greenbook lists ' + rec.nrn + ' as ' + what + (rec.maker ? ', made by ' + rec.maker + (rec.country ? ' (' + rec.country + ')' : '') : '') + (rec.holder ? ', registered to ' + rec.holder : '') + '.');
+    if (o.rows.length > 1) add('info', 'NAFDAC lists ' + o.rows.length + ' products under this number. Compare your pack with each.');
+    v = V('warn', 'Compare', 'With NAFDAC\'s record', 'Compare your pack with NAFDAC\'s record', 'The number is registered. Check that your pack shows the same product and maker.');
+    if (rec.status === 'Ongoing Renewal') {
+      add('warn', 'Registration under renewal: NAFDAC lists this product as "Ongoing Renewal"' + (rec.expires ? '. Its certificate expired on ' + fmtDate(new Date(rec.expires + 'T00:00:00')) : '') + ' and a renewal is being processed. Ask the seller, and be careful with packs made after that date.');
+      v = V('warn', 'Renewal', 'Registration expired', 'Registration is under renewal', 'NAFDAC lists this registration as expired and awaiting renewal. Take extra care with this pack.');
+    } else if (rec.expires && rec.expires < today) {
+      add('warn', 'NAFDAC\'s record shows the certificate expired on ' + fmtDate(new Date(rec.expires + 'T00:00:00')) + '.');
+      v = V('warn', 'Expired reg.', 'Check with NAFDAC', 'The registration has expired', 'NAFDAC\'s record shows this certificate has expired. Take extra care with this pack.');
+    } else add('ok', 'Status: Active' + (rec.expires ? ', registered until ' + fmtDate(new Date(rec.expires + 'T00:00:00')) : '') + '.');
+    if (e.match === 'no') bad("Don't use", 'Number misused', 'This number belongs to a different product', 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.');
+    else if (e.match === 'yes' && v.level === 'warn' && v.stamp === 'Compare') v = V('ok', 'Registered', 'Pack not confirmed', 'Registered with NAFDAC', 'Your pack matches NAFDAC\'s record. That does not prove this pack is genuine: check the seal, print and expiry.');
+  } else if (o && o.found === false && !p) {
+    add('warn', 'Not in NAFDAC\'s Greenbook. The Greenbook lists medicines, vaccines, medical devices, herbal and veterinary products and disinfectants. If this is one of those, that is a warning sign. Food, drinks, cosmetics and water are not listed there, so check those on NAFDAC\'s site below.');
+  } else if (greenbookDown && !r.offline && !p) {
+    add('info', 'CheckAm couldn\'t reach NAFDAC\'s Greenbook just now. Check the number on NAFDAC\'s site below.');
+  }
+
+  // 2. Maker's own records on CheckAm
+  if (p) {
+    add('info', 'On CheckAm: ' + [p.name, p.strength, p.form].filter(Boolean).join(', ') + ', made by ' + p.maker + ', a verified CheckAm partner.');
+    if (!rec) { v = V('warn', 'Compare', 'With the record', 'Compare your pack with the record', 'Check that your pack shows the same product and maker.'); if (e.match === 'yes') v = V('ok', 'Registered', 'Pack not confirmed', 'Matches the maker\'s record', 'That does not prove this pack is genuine: check the seal, print and expiry.'); }
+    if (e.match === 'no') bad("Don't use", 'Number misused', 'This number belongs to a different product', 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.');
     const b = r.batch;
     if (b && b.checked && e.match !== 'no') {
-      if (b.recalled) { level = 'bad'; stamp = "Don't use"; small = 'Batch recalled'; title = 'This batch has been recalled'; line = 'Don\'t use it. Take it back to where you bought it.'; add('bad', p.maker + ' has recalled batch ' + b.lot + '.' + (b.recall_note ? ' Note: ' + b.recall_note : '')); }
-      else if (!b.found && b.uploaded_any) { level = 'bad'; stamp = "Don't use"; small = 'Unknown batch'; title = 'The maker has no record of this batch'; line = 'Check you typed the batch exactly as printed. If it is right, this pack is likely fake.'; add('bad', p.maker + ' has no batch ' + b.lot + ' for this product.'); }
-      else if (b.found && b.exp_ok === false) { level = 'bad'; stamp = "Don't use"; small = 'Date changed?'; title = 'The expiry date doesn\'t match'; line = 'The maker\'s records show a different expiry for this batch. The date may have been changed.'; add('bad', 'Batch ' + b.lot + ' expires ' + fmtMonth(new Date(b.exp + 'T00:00:00')) + ' on ' + p.maker + '\'s records.'); }
-      else if (b.found) { level = 'ok'; stamp = 'Batch OK'; small = 'Not proof of this pack'; title = 'Batch confirmed by the maker'; line = 'The batch' + (b.exp_ok ? ' and expiry match' : ' matches') + ' ' + p.maker + '\'s records. A copied pack could carry the same details, so still check the seal and print.'; add('ok', 'Batch ' + b.lot + ' is on ' + p.maker + '\'s records' + (b.exp ? ', expiring ' + fmtMonth(new Date(b.exp + 'T00:00:00')) : '') + '.'); }
+      if (b.recalled) { bad("Don't use", 'Batch recalled', 'This batch has been recalled', 'Don\'t use it. Take it back to where you bought it.'); add('bad', p.maker + ' has recalled batch ' + b.lot + '.' + (b.recall_note ? ' Note: ' + b.recall_note : '')); }
+      else if (!b.found && b.uploaded_any) { bad("Don't use", 'Unknown batch', 'The maker has no record of this batch', 'Check you typed the batch exactly as printed. If it is right, this pack is likely fake.'); add('bad', p.maker + ' has no batch ' + b.lot + ' for this product.'); }
+      else if (b.found && b.exp_ok === false) { bad("Don't use", 'Date changed?', 'The expiry date doesn\'t match', 'The maker\'s records show a different expiry for this batch. The date may have been changed.'); add('bad', 'Batch ' + b.lot + ' expires ' + fmtMonth(new Date(b.exp + 'T00:00:00')) + ' on ' + p.maker + '\'s records.'); }
+      else if (b.found) { if (v.level !== 'warn' || v.stamp === 'Compare') v = V('ok', 'Batch OK', 'Not proof of this pack', 'Batch confirmed by the maker', 'The batch' + (b.exp_ok ? ' and expiry match' : ' matches') + ' ' + p.maker + '\'s records. A copied pack could carry the same details, so still check the seal and print.'); add('ok', 'Batch ' + b.lot + ' is on ' + p.maker + '\'s records' + (b.exp ? ', expiring ' + fmtMonth(new Date(b.exp + 'T00:00:00')) : '') + '.'); }
       else add('info', p.maker + ' has not uploaded its batches yet, so the batch could not be checked.');
     } else if (e.match !== 'no' && one && one.has_batches && !e.q.lot) add('info', 'Add the batch and expiry from the pack to check them against ' + p.maker + '\'s records.');
   }
-  if (!prods.length) {
-    if (!r.offline) add('info', 'CheckAm doesn\'t have this number yet: the maker hasn\'t joined. Check it on NAFDAC\'s official site below.');
-    stamp = 'Check NAFDAC'; small = 'Next step below'; title = 'Check this number on NAFDAC\'s site'; line = 'It takes a minute. Then tell us what it showed.';
-    if (e.nafAnswer === 'notfound') { level = 'bad'; stamp = "Don't use"; small = 'Not registered'; title = 'NAFDAC has no record of this number'; line = 'A product with an unregistered number should not be on sale. Don\'t use it, and report it.'; add('bad', 'NAFDAC\'s check found no product with this number.'); }
-    else if (e.nafAnswer === 'different') { level = 'bad'; stamp = "Don't use"; small = 'Number misused'; title = 'This number belongs to a different product'; line = 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.'; add('bad', 'NAFDAC lists a different product under this number.'); }
-    else if (e.nafAnswer === 'same') { stamp = 'Registered'; small = 'Pack not confirmed'; title = 'Registered number, pack not confirmed'; line = 'The number belongs to this product. That does not prove your pack is genuine.'; add('ok', 'NAFDAC lists this product under this number.'); }
+
+  // 3. Nothing automatic: the buyer checks NAFDAC's site and tells us
+  if (!rec && !p) {
+    const A = e.nafAnswer;
+    if (A === 'notfound') { bad("Don't use", 'Not registered', 'NAFDAC has no record of this number', 'A product with an unregistered number should not be on sale. Don\'t use it, and report it.'); add('bad', 'NAFDAC\'s check found no product with this number.'); }
+    else if (A === 'different') { bad("Don't use", 'Number misused', 'This number belongs to a different product', 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.'); add('bad', 'NAFDAC lists a different product under this number.'); }
+    else if (A === 'renewal') { v = V('warn', 'Renewal', 'Registration expired', 'Registration is under renewal', 'NAFDAC shows this registration as expired and awaiting renewal. Take extra care with this pack.'); add('warn', 'NAFDAC shows this product\'s registration as under renewal.'); }
+    else if (A === 'same') { v = V('warn', 'Registered', 'Pack not confirmed', 'Registered number, pack not confirmed', 'The number belongs to this product. That does not prove your pack is genuine.'); add('ok', 'NAFDAC lists this product under this number.'); }
   }
+
   if (+r.reports) add('warn', plural(+r.reports, 'report') + ' about this product from CheckAm users in the last 6 months' + (r.report_states && r.report_states.length ? ', in ' + r.report_states.join(', ') : '') + '. See Alerts.');
-  return { level, stamp, small, title, line, items, product: one || prods[0] || null };
+  return Object.assign(v, { items, product: p, official: rec, greenbook: o });
 }
 function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
 function renderNafdac(e, animate) {
   current = e;
-  const r = evalNafdac(e), res = e.res || {}, p = r.product, unknown = !(res.products || []).length;
+  const r = evalNafdac(e), res = e.res || {}, p = r.product, rec = r.official;
+  const needAsk = !rec && !p;
   const shown = res.shown || e.q.no;
+  const label = rec ? [rec.name, rec.strength].filter(Boolean).join(' ') : p ? [p.name, p.strength].filter(Boolean).join(' ') : 'NAFDAC number check';
+  const maker = rec ? (rec.maker || rec.holder) : p ? p.maker : '';
+  const fmtD = s => s ? fmtDate(new Date(s + 'T00:00:00')) : '—';
   $('s-result').innerHTML =
     '<div class="top" style="margin-bottom:10px"><button class="chip" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><span class="sub" style="font-size:14px">' + esc(ago(e.t)) + '</span></div>' +
     '<div class="carton ' + r.level + (animate ? ' enter thunk' : '') + '">' +
-      '<div class="flap">' + esc(p ? [p.name, p.strength].filter(Boolean).join(' ') : 'NAFDAC number check') + '</div>' +
-      '<dl><dt>NAFDAC no.</dt><dd>' + esc(shown) + '</dd><dt>Maker</dt><dd>' + esc(p ? p.maker : '—') + '</dd><dt>Batch</dt><dd>' + esc(e.q.lot || '—') + '</dd><dt>Expiry</dt><dd>' + esc(e.q.exp ? fmtMonth(new Date(e.q.exp + '-01T00:00:00')) : '—') + '</dd></dl>' +
+      '<div class="flap">' + esc(label) + '</div>' +
+      '<dl><dt>NAFDAC no.</dt><dd>' + esc(shown) + '</dd><dt>Maker</dt><dd>' + esc(maker || '—') + '</dd><dt>Batch</dt><dd>' + esc(e.q.lot || '—') + '</dd><dt>Expiry</dt><dd>' + esc(e.q.exp ? fmtMonth(new Date(e.q.exp + '-01T00:00:00')) : '—') + '</dd></dl>' +
       '<div class="stamp ' + r.level + '" aria-hidden="true"><div>' + esc(r.stamp) + '<small>' + esc(r.small) + '</small></div></div>' +
     '</div>' +
     '<div class="' + (animate ? 'reveal' : '') + '">' +
       '<div class="verdict ' + r.level + '" style="--i:0"><h2>' + esc(r.title) + '</h2><p class="sub" style="margin-top:6px">' + esc(r.line) + '</p></div>' +
-      (p && e.match == null ? '<div class="ask" style="--i:1"><strong>Does your pack say ' + esc([p.name, p.strength].filter(Boolean).join(' ')) + ', made by ' + esc(p.maker) + '?</strong><div class="row"><button type="button" data-m="yes">Yes, same</button><button type="button" data-m="no">No, different</button></div></div>' : '') +
-      (unknown ? '<div class="ask" style="--i:1"><strong>1. Check the number on NAFDAC\'s site</strong><span class="sub">Copy the number, open NAFDAC\'s check, and paste it in "Verify Products". For medicines you can also search the Greenbook.</span>' +
+      (rec ? '<div class="record" style="--i:1"><div class="rhead"><strong>NAFDAC\'s record</strong><span class="tag ' + (rec.status === 'Active' && !(rec.expires && rec.expires < new Date().toISOString().slice(0, 10)) ? 't-ok' : 't-warn') + '">' + esc(rec.status || 'Unknown') + '</span></div>' +
+        '<dl class="facts">' +
+          '<dt>Product</dt><dd>' + esc(rec.name) + '</dd>' +
+          (rec.ingredient ? '<dt>Contains</dt><dd>' + esc(rec.ingredient) + '</dd>' : '') +
+          ((rec.strength || rec.form) ? '<dt>Strength, form</dt><dd>' + esc([rec.strength, rec.form].filter(Boolean).join(', ')) + '</dd>' : '') +
+          (rec.pack ? '<dt>Pack size</dt><dd>' + esc(rec.pack) + '</dd>' : '') +
+          (rec.maker ? '<dt>Made by</dt><dd>' + esc(rec.maker + (rec.country ? ', ' + rec.country : '')) + '</dd>' : '') +
+          (rec.holder ? '<dt>Registered to</dt><dd>' + esc(rec.holder) + '</dd>' : '') +
+          '<dt>Category</dt><dd>' + esc(rec.category || '—') + '</dd>' +
+          '<dt>Approved</dt><dd>' + esc(fmtD(rec.approved)) + '</dd><dt>Valid until</dt><dd>' + esc(fmtD(rec.expires)) + '</dd>' +
+        '</dl><p class="note">From NAFDAC\'s Greenbook, checked ' + esc(ago(Date.parse(r.greenbook.checked_at) || e.t)) + '. <a href="' + NAFDAC_LINKS.greenbook + '" target="_blank" rel="noopener">Confirm it on NAFDAC\'s site</a>.</p></div>' : '') +
+      ((rec || p) && e.match == null ? '<div class="ask" style="--i:2"><strong>Does your pack say ' + esc(label) + (maker ? ', made by ' + esc(maker) : '') + '?</strong><div class="row"><button type="button" data-m="yes">Yes, same</button><button type="button" data-m="no">No, different</button></div></div>' : '') +
+      (needAsk ? '<div class="ask" style="--i:1"><strong>1. Check the number on NAFDAC\'s site</strong><span class="sub">Copy the number, open NAFDAC\'s check and paste it under "Verify Products". For medicines you can also search the Greenbook.</span>' +
         '<div class="row" style="flex-wrap:wrap"><button type="button" id="nCopy">Copy number</button><a class="btn soft small" href="' + NAFDAC_LINKS.verify + '" target="_blank" rel="noopener">Open NAFDAC check</a><a class="btn soft small" href="' + NAFDAC_LINKS.greenbook + '" target="_blank" rel="noopener">Greenbook</a></div>' +
         '<strong style="margin-top:12px">2. What did NAFDAC show?</strong><div class="row" style="flex-wrap:wrap">' +
-        [['notfound', 'Not found'], ['different', 'A different product'], ['same', 'Same as my pack']].map(([k, l]) => '<button type="button" data-a="' + k + '"' + (e.nafAnswer === k ? ' aria-pressed="true"' : '') + '>' + l + '</button>').join('') + '</div></div>' : '') +
-      (p && !e.q.lot && p.has_batches && e.match !== 'no' ? '<div class="ask" style="--i:2"><strong>Check the batch too</strong><div class="row"><input class="input" id="nL2" placeholder="Batch" autocapitalize="characters"><input class="input" id="nE2" type="month" aria-label="Expiry"></div><div class="row"><button type="button" id="nAgain">Check batch</button></div></div>' : '') +
-      '<ul class="checks" style="--i:3">' + r.items.map(([l, t], i) => '<li style="--i:' + (i + 3) + '">' + ICON[l] + '<span>' + esc(t) + '</span></li>').join('') + '</ul>' +
+        [['notfound', 'Not found'], ['different', 'A different product'], ['renewal', 'Under renewal'], ['same', 'Same as my pack']].map(([k, l]) => '<button type="button" data-a="' + k + '"' + (e.nafAnswer === k ? ' aria-pressed="true"' : '') + '>' + l + '</button>').join('') + '</div></div>' : '') +
+      (p && !e.q.lot && p.has_batches && e.match !== 'no' ? '<div class="ask" style="--i:3"><strong>Check the batch too</strong><div class="row"><input class="input" id="nL2" placeholder="Batch" autocapitalize="characters"><input class="input" id="nE2" type="month" aria-label="Expiry"></div><div class="row"><button type="button" id="nAgain">Check batch</button></div></div>' : '') +
+      '<ul class="checks" style="--i:4">' + r.items.map(([l, t], i) => '<li style="--i:' + (i + 4) + '">' + ICON[l] + '<span>' + esc(t) + '</span></li>').join('') + '</ul>' +
       NAF_LIMIT +
       '<div class="actions" style="--i:7">' +
         '<button class="btn" id="againBtn" type="button">Check another pack</button>' +
@@ -482,10 +528,10 @@ function renderNafdac(e, animate) {
   $('backBtn').addEventListener('click', () => go('home'));
   $('againBtn').addEventListener('click', () => openNafdac());
   $('shareBtn').addEventListener('click', () => {
-    const txt = 'I checked NAFDAC no. ' + shown + ' with CheckAm: ' + r.title + '. Check yours free: ' + location.origin + location.pathname;
+    const txt = 'I checked NAFDAC no. ' + shown + (rec ? ' (' + rec.name + ', ' + rec.status + ')' : '') + ' with CheckAm: ' + r.title + '. Check yours free: ' + location.origin + location.pathname;
     if (navigator.share) navigator.share({ title: 'CheckAm', text: txt }).catch(() => {}); else { const a = document.createElement('a'); a.href = 'https://wa.me/?text=' + encodeURIComponent(txt); a.target = '_blank'; a.rel = 'noopener'; a.click(); }
   });
-  $('reportBtn').addEventListener('click', () => openReport(e, { g: p && p.gtin || '', sn: '', lot: e.q.lot || '', exp: e.q.exp ? new Date(e.q.exp + '-01T00:00:00') : null, nafdac: shown, product: p ? [p.name, p.strength].filter(Boolean).join(' ') : '', maker: p ? p.maker : '' }));
+  $('reportBtn').addEventListener('click', () => openReport(e, { g: p && p.gtin || '', sn: '', lot: e.q.lot || '', exp: e.q.exp ? new Date(e.q.exp + '-01T00:00:00') : null, nafdac: shown, product: label === 'NAFDAC number check' ? '' : label, maker: maker || '' }));
   $('s-result').querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { e.match = b.dataset.m; updateHistory(e); renderNafdac(e, false); }));
   $('s-result').querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { e.nafAnswer = b.dataset.a; updateHistory(e); renderNafdac(e, false); }));
   const cp = $('nCopy'); if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(shown); toast('Copied ' + shown); } catch (err) { toast('Number: ' + shown); } });
@@ -601,7 +647,7 @@ function renderHistory() {
   $('clearHist').hidden = false;
   $('histList').innerHTML = h.map((e, i) => {
     if (e.kind === 'nafdac') { const n = evalNafdac(e); const tint = { ok: 't-ok', warn: 't-warn', bad: 't-bad' }[n.level];
-      return '<button class="item" type="button" data-h="' + i + '"><span class="dot ' + tint + '">' + ICON[n.level].replace('class="draw" ', '') + '</span><span><strong>NAFDAC ' + esc((e.res && e.res.shown) || e.q.no) + '</strong><small>' + esc(n.product ? n.product.name : 'Number check') + ' · ' + esc(ago(e.t)) + '</small></span><span class="tag ' + tint + '">' + esc(n.stamp) + '</span></button>'; }
+      return '<button class="item" type="button" data-h="' + i + '"><span class="dot ' + tint + '">' + ICON[n.level].replace('class="draw" ', '') + '</span><span><strong>NAFDAC ' + esc((e.res && e.res.shown) || e.q.no) + '</strong><small>' + esc(n.official ? n.official.name : n.product ? n.product.name : 'Number check') + ' · ' + esc(ago(e.t)) + '</small></span><span class="tag ' + tint + '">' + esc(n.stamp) + '</span></button>'; }
     const r = evaluate(e); const tint = { ok: 't-ok', warn: 't-warn', bad: 't-bad' }[r.level];
     return '<button class="item" type="button" data-h="' + i + '"><span class="dot ' + tint + '">' + ICON[r.level].replace('class="draw" ', '') + '</span><span><strong>' + esc(r.g || 'Unknown code') + '</strong><small>Batch ' + esc(r.lot || '—') + ' · ' + esc(ago(e.t)) + '</small></span><span class="tag ' + tint + '">' + esc(LEVEL[r.level].stamp) + '</span></button>'; }).join('');
   $('histList').querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => { const e = store.get('history', [])[+b.dataset.h]; if (e) { if (e.kind === 'nafdac') renderNafdac(e, false); else renderResult(e, false); go('result'); } }));
