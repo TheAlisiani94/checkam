@@ -378,27 +378,24 @@ async function flushReports() {
    barcode alone = barcode check, which then asks for the NAFDAC number. */
 function openType(prefill) {
   const p = prefill || {};
-  openSheet('<h2 id="sheetH">Type the numbers on the pack</h2><p class="sub" style="margin-top:6px">Fill in what you can find. The more you add, the stronger the check.</p>' +
-    (p.gtin ? '<p class="note" style="margin-top:8px">Barcode scanned: <b>' + esc(p.gtin.replace(/^0/, '')) + '</b>. Now add the NAFDAC number.</p>' : '') +
+  openSheet('<h2 id="sheetH">Type the numbers on the pack</h2><p class="sub" style="margin-top:6px">Fill in what you can find on the pack. The more you add, the stronger the check.</p>' +
+    (p.gtin ? '<p class="note" style="margin-top:8px">We filled in the barcode you scanned. Now add the NAFDAC number.</p>' : '') +
     '<label class="f" for="nNo">NAFDAC number <small>often "NAFDAC Reg. No."</small></label><input class="input" id="nNo" autocomplete="off" autocapitalize="characters" placeholder="e.g. A4-1234" value="' + esc(p.no || '') + '">' +
+    '<label class="f" for="tG">Barcode number <small>the digits under the barcode</small></label><input class="input" id="tG" inputmode="numeric" autocomplete="off" placeholder="8 to 14 digits" value="' + esc(p.gtin ? p.gtin.replace(/^0/, '') : '') + '">' +
     '<div class="row"><div><label class="f" for="nL">Batch or LOT</label><input class="input" id="nL" autocomplete="off" autocapitalize="characters" value="' + esc(p.lot || '') + '"></div><div><label class="f" for="nE">Expiry or EXP</label><input class="input" id="nE" type="month" value="' + esc(p.exp || '') + '"></div></div>' +
-    (p.gtin ? '' :
-    '<details class="more-codes"' + (p.more ? ' open' : '') + '><summary>Add the barcode or square-code numbers</summary>' +
-      '<label class="f" for="tG">Barcode number <small>digits under the barcode, or GTIN / PC</small></label><input class="input" id="tG" inputmode="numeric" autocomplete="off" placeholder="8 to 14 digits">' +
-      '<label class="f" for="tS">Serial number <small>SN, next to a square code</small></label><input class="input" id="tS" autocomplete="off" autocapitalize="characters">' +
-    '</details>') +
+    '<label class="f" for="tS">Serial number <small>SN, only on packs with a square code</small></label><input class="input" id="tS" autocomplete="off" autocapitalize="characters">' +
     '<div class="limit compact"><span>A NAFDAC number can expose a fake, but it can\'t prove a pack is genuine, because fakers copy real numbers. A serial number from a square code gives the strongest check.</span></div>' +
     '<p class="sub" id="nErr" style="color:var(--hib-ink);min-height:24px;margin-top:6px" role="alert"></p>' +
     '<div class="actions"><button class="btn" id="nGo" type="button">Check pack</button></div>', () => {
     if (!p.gtin && !p.no) setTimeout(() => $('nNo').focus(), 60);
     $('nGo').addEventListener('click', () => {
       const no = $('nNo').value.trim(), key = no.toUpperCase().replace(/^\s*NAFDAC\s*(REG(ISTRATION)?\.?\s*)?(NO\.?|NUMBER)?\s*[:.#-]?\s*/, '').replace(/[^A-Z0-9]/g, '');
-      const g = p.gtin ? p.gtin.replace(/\D/g, '') : ($('tG') ? $('tG').value.replace(/\D/g, '') : ''), sn = $('tS') ? $('tS').value.trim() : '';
+      const g = $('tG').value.replace(/\D/g, ''), sn = $('tS').value.trim();
       const lot = $('nL').value.trim().toUpperCase(), exp = $('nE').value;
       if (g && (g.length < 8 || g.length > 14)) { $('nErr').textContent = 'The barcode number has 8 to 14 digits.'; return; }
       if (sn && !g) { $('nErr').textContent = 'Add the barcode number too: the serial number is checked with it.'; return; }
       if (no && key.length < 4) { $('nErr').textContent = 'Type the NAFDAC number as printed, e.g. A4-1234.'; return; }
-      if (!no && (!g || p.gtin)) { $('nErr').textContent = p.gtin ? 'Type the NAFDAC number printed near the barcode.' : 'Type the NAFDAC number, or the barcode number.'; return; }
+      if (!no && (!g || (p.gtin && !sn))) { $('nErr').textContent = p.gtin ? 'Type the NAFDAC number printed near the barcode.' : 'Type the NAFDAC number, or the barcode number.'; return; }
       closeSheet();
       if (g && (sn || !no)) {
         const f = { '01': g.padStart(14, '0'), '21': sn, '10': lot };
