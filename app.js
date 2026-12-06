@@ -987,7 +987,8 @@ function setupOnboarding() {
 /* ---------- start ---------- */
 $('nafdacStatic').innerHTML = nafdacBlock({});
 renderPlace();
-setupOnboarding();
+// Coming back from the business pages (partner.html links to ./#biz): open the Business tab directly.
+if (location.hash === '#biz') { history.replaceState(null, '', location.pathname); go('biz'); } else setupOnboarding();
 if (navigator.onLine) { flushReports(); flushSignup(); checkBadge(); }
 addEventListener('online', () => { flushReports(); flushSignup(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').catch(() => {}); }

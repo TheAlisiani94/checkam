@@ -15,7 +15,7 @@ if (!sb) { view.innerHTML = '<div class="card"><h2>Not connected</h2><p class="s
 function renderWho() {
   $('who').innerHTML = session
     ? '<span class="note">' + esc(session.user.email) + '</span><button class="btn soft small" id="outBtn" type="button">Sign out</button>'
-    : '<a class="btn soft small" href="#demo">See the demo</a>';
+    : (location.hash === '#signin' ? '<a class="btn soft small" href="#join">Create an account</a>' : '<a class="btn soft small" href="#signin">Sign in</a>');
   const o = $('outBtn'); if (o) o.addEventListener('click', async () => { await sb.auth.signOut(); location.hash = ''; });
 }
 
@@ -23,7 +23,7 @@ function renderWho() {
 async function route() {
   renderWho();
   if (location.hash.startsWith('#demo')) return renderDemo(location.hash.slice(6));
-  if (!session) return renderWelcome();
+  if (!session) return renderJoin(location.hash === '#signin' ? 'in' : 'up');
   try { await loadMine(); } catch (e) { view.innerHTML = '<div class="card"><h2>Could not load your account</h2><p class="err">' + esc(errText(e)) + '</p></div>'; return; }
   if (!mfr || mfr.status === 'draft' || mfr.status === 'rejected') renderApplication(); else renderStatus();
 }
@@ -47,31 +47,27 @@ async function loadMine() {
 }
 
 /* ---------- welcome & sign in ---------- */
-function renderWelcome() {
-  view.innerHTML =
-    '<section class="hero"><div class="stack">' +
-      '<h1>Prove your products are genuine. Free.</h1>' +
-      '<p class="sub" style="font-size:18px">When a buyer scans one of your packs with GetCheckAm, they see <b>Genuine, confirmed by the manufacturer</b>. When someone reports a suspicious pack of yours, you get the details privately, with the shop and town, so you can act.</p>' +
-      '<p class="info">For every NAFDAC-registered product: medicines, food and drinks, cosmetics, packaged water and more.</p>' +
-      '<ul class="benefits">' +
-        ['Free for verified manufacturers and importers', 'Uses the GS1 codes you already print for NAFDAC traceability. No new labels.', 'Private reports about suspected fakes of your products', 'Your company is checked against NAFDAC, PCN, CAC and GS1 records, so nobody can pretend to be you', 'Upload batches and serial numbers so each genuine pack can be confirmed'].map(t => '<li>' + SVG_OK + '<span>' + esc(t) + '</span></li>').join('') +
-      '</ul>' +
-      '<div class="row"><button class="btn" type="button" id="goUp">Create a partner account</button><button class="btn soft" type="button" id="goIn">Sign in</button><a class="btn soft" href="#demo">See the demo dashboard</a></div>' +
-    '</div><div class="art" aria-label="The verification checks">' +
-      '<h3 style="color:#fff">How we verify every company</h3>' +
-      CHECKS.map((c, i) => '<div class="line"><b>' + (i + 1) + '</b>' + esc(c.title) + (c.medicinesOnly ? ' <span style="font-weight:600;opacity:.8">(medicines only)</span>' : '') + '</div>').join('') +
-      '<p style="opacity:.9;font-size:15px">When all the checks for your products pass, approval is automatic. NAFDAC, and PCN for medicines, are informed and can object at any time.</p>' +
-    '</div></section>' +
-    '';
-  $('goUp').addEventListener('click', () => renderAuth('up'));
-  $('goIn').addEventListener('click', () => renderAuth('in'));
+/* ---------- join: the Business tab in the app does the explaining; this page just signs people up ---------- */
+const BACK = '<a class="back-link" href="./#biz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to Business</a>';
+function renderJoin(mode) {
+  const need = [['RC number', 'from your CAC registration'], ['GS1 company prefix', 'the first digits of your barcodes'], ['NAFDAC numbers', 'for the products you want to list'], ['An official company email', 'we send a code to it'],
+    ['Scans or photos', 'CAC certificate, NAFDAC certificates, GS1 certificate, and the PCN licence if you make medicines']];
+  view.innerHTML = BACK +
+    '<section class="join">' +
+      '<div class="card join-form"><div id="joinBody"></div></div>' +
+      '<aside class="join-side"><h3>Have these ready</h3><p class="sub">You can save and come back, but it is quicker with these to hand.</p>' +
+        '<ul class="need">' + need.map(([t, d]) => '<li>' + SVG_OK + '<span><b>' + esc(t) + '</b> ' + esc(d) + '</span></li>').join('') + '</ul>' +
+        '<p class="note">We check each one against NAFDAC, CAC and GS1 records. When they all pass, you are approved automatically.</p></aside>' +
+    '</section>';
+  renderAuth(mode, $('joinBody'));
 }
 const dlg = $('authDlg');
 $('authX').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
-function renderAuth(mode) {
-  $('authBody').innerHTML = '<h2 id="authH">' + (mode === 'up' ? 'Create a partner account' : 'Sign in') + '</h2>' +
-    (mode === 'up' ? '<p class="sub" style="margin-top:6px">Any email works for your login. You will give your official company email in the application, and we verify it there.</p>' : '') +
+function renderAuth(mode, box) {
+  const inline = !!box; box = box || $('authBody');
+  box.innerHTML = '<h2 id="authH">' + (mode === 'up' ? 'Create your free business account' : 'Sign in to your dashboard') + '</h2>' +
+    (mode === 'up' ? '<p class="sub" style="margin-top:6px">Use any email to log in. You give your official company email later, in the application.</p>' : '') +
     '<form id="authForm" novalidate>' +
       '<label class="f" for="aEmail">Email</label><input class="input" id="aEmail" type="email" autocomplete="email" required>' +
       '<label class="f" for="aPass">Password <small>(at least 10 characters)</small></label><input class="input" id="aPass" type="password" autocomplete="' + (mode === 'up' ? 'new-password' : 'current-password') + '" required>' +
@@ -79,9 +75,9 @@ function renderAuth(mode) {
       '<div class="stack" style="gap:10px"><button class="btn" id="aGo" type="submit">' + (mode === 'up' ? 'Create account' : 'Sign in') + '</button>' +
       '<button class="btn soft" type="button" id="aSwap">' + (mode === 'up' ? 'I already have an account' : 'Create an account instead') + '</button></div>' +
     '</form>';
-  if (!dlg.open) dlg.showModal();
+  if (!inline && !dlg.open) dlg.showModal();
   setTimeout(() => $('aEmail').focus(), 50);
-  $('aSwap').addEventListener('click', () => renderAuth(mode === 'up' ? 'in' : 'up'));
+  $('aSwap').addEventListener('click', () => { if (inline) { history.replaceState(null, '', mode === 'up' ? '#signin' : '#join'); renderWho(); } renderAuth(mode === 'up' ? 'in' : 'up', inline ? box : null); });
   $('authForm').addEventListener('submit', async ev => {
     ev.preventDefault();
     const email = $('aEmail').value.trim(), password = $('aPass').value;
@@ -91,8 +87,8 @@ function renderAuth(mode) {
     const r = mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, '') + 'partner.html' } }) : await sb.auth.signInWithPassword({ email, password });
     btn.disabled = false; btn.textContent = mode === 'up' ? 'Create account' : 'Sign in';
     if (r.error) { $('aErr').textContent = errText(r.error); return; }
-    if (mode === 'up' && !r.data.session) { $('authBody').innerHTML = '<h2 id="authH">Check your email</h2><p class="sub" style="margin-top:8px">We sent a link to ' + esc(email) + '. Open it to confirm your account, then sign in.</p>'; return; }
-    dlg.close();
+    if (mode === 'up' && !r.data.session) { box.innerHTML = '<h2 id="authH">Check your email</h2><p class="sub" style="margin-top:8px">We sent a link to ' + esc(email) + '. Open it to confirm your account, then sign in.</p>'; return; }
+    if (!inline) dlg.close();
   });
 }
 
@@ -267,7 +263,7 @@ function renderStatus(demoData) {
   if ((demoData ? demoData.company : mfr).status === 'approved') return renderDashboard(demoData);
   const demo = !!demoData, m = demo ? demoData.company : mfr, cks = demo ? demoData.checks : checks, prods = demo ? demoData.products : products, evs = demo ? demoData.events : events;
   view.innerHTML =
-    (demo ? '<div class="banner demo" style="margin-bottom:16px"><h3>Demo dashboard</h3><p>This is an example company to show what a verified manufacturer sees. It is not a real business. <a href="#" id="demoUp">Create your own account</a>.</p></div>' : '') +
+    (demo ? '<div class="banner demo" style="margin-bottom:16px"><h3>Demo dashboard</h3><p>This is an example company to show what a verified manufacturer sees. It is not a real business.</p><div class="demo-nav">' + BACK + '<a class="btn small" href="#join">Create your free account</a></div></div>' : '') +
     '<div class="row" style="justify-content:space-between;margin-bottom:14px"><div><h2>' + esc(m.legal_name || 'Your company') + '</h2><p class="sub">' + esc([m.city, m.state].filter(Boolean).join(', ')) + (m.rc_number ? ' · ' + esc(m.rc_number) : '') + '</p></div>' + statusTag(m.status) + '</div>' +
     '<div class="stack">' + statusBanner(m) +
     '<section class="card">' + progress(cks, m.sector) + '<div style="margin-top:16px">' + renderChecks(cks, { sector: m.sector, how: !demo, extra: (k, x) => codeExtra(k, x, demo) }) + '</div></section>' +
@@ -350,7 +346,8 @@ async function renderDemo(kind) {
 }
 function demoBanner() {
   const k = (D.data && D.data.demoKind) || '';
-  return '<div class="banner demo" style="margin-bottom:16px"><h3>Demo dashboard</h3><p>An example company, to show what a verified manufacturer sees. Nothing you do here is saved. <a href="#" id="demoUp">Create your own account</a>.</p>' +
+  return '<div class="banner demo" style="margin-bottom:16px"><h3>Demo dashboard</h3><p>An example company, to show what a verified manufacturer sees. Nothing you do here is saved.</p>' +
+    '<div class="demo-nav">' + BACK + '<a class="btn small" href="#join">Create your free account</a></div>' +
     '<div class="demo-kinds" role="group" aria-label="Choose a kind of product">' + DEMO_KINDS.map(([v, l]) => '<a class="chip' + (v === k ? ' on' : '') + '" href="#demo' + (v ? '-' + v : '') + '"' + (v === k ? ' aria-current="page"' : '') + '>' + esc(l) + '</a>').join('') + '</div>' +
     '<p class="demo-tip">' + esc(DEMO_TIPS[k]) + '</p></div>';
 }
