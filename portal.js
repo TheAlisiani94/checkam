@@ -1,4 +1,4 @@
-/* Shared helpers for the CheckAm partner, admin and agency pages. */
+/* Shared helpers for the GetCheckAm partner, admin and agency pages. */
 (() => {
 'use strict';
 const CFG = window.CHECKAM_CONFIG || {};

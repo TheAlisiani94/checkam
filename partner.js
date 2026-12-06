@@ -1,4 +1,4 @@
-/* CheckAm partner portal: manufacturer sign-up, application, documents and verification status. */
+/* GetCheckAm partner portal: manufacturer sign-up, application, documents and verification status. */
 (() => {
 'use strict';
 const { SECTORS, checksFor, modal, $, esc, fmtDate, STATES, CHECKS, DOCS, statusTag, toast, sb, publicRpc, errText, renderChecks, progress, parseGS1 } = window.CK;
@@ -9,7 +9,7 @@ let session = null, mfr = null, products = [], docs = [], checks = [], events = 
 const view = $('view');
 const SVG_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#0b6b45"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-if (!sb) { view.innerHTML = '<div class="card"><h2>Not connected</h2><p class="sub" style="margin-top:8px">The partner portal needs the CheckAm database. Check config.js.</p></div>'; return; }
+if (!sb) { view.innerHTML = '<div class="card"><h2>Not connected</h2><p class="sub" style="margin-top:8px">The partner portal needs the GetCheckAm database. Check config.js.</p></div>'; return; }
 
 /* ---------- header ---------- */
 function renderWho() {
@@ -51,7 +51,7 @@ function renderWelcome() {
   view.innerHTML =
     '<section class="hero"><div class="stack">' +
       '<h1>Prove your products are genuine. Free.</h1>' +
-      '<p class="sub" style="font-size:18px">When a buyer scans one of your packs with CheckAm, they see <b>Genuine, confirmed by the manufacturer</b>. When someone reports a suspicious pack of yours, you get the details privately, with the shop and town, so you can act.</p>' +
+      '<p class="sub" style="font-size:18px">When a buyer scans one of your packs with GetCheckAm, they see <b>Genuine, confirmed by the manufacturer</b>. When someone reports a suspicious pack of yours, you get the details privately, with the shop and town, so you can act.</p>' +
       '<p class="info">For every NAFDAC-registered product: medicines, food and drinks, cosmetics, packaged water and more.</p>' +
       '<ul class="benefits">' +
         ['Free for verified manufacturers and importers', 'Uses the GS1 codes you already print for NAFDAC traceability. No new labels.', 'Private reports about suspected fakes of your products', 'Your company is checked against NAFDAC, PCN, CAC and GS1 records, so nobody can pretend to be you', 'Upload batches and serial numbers so each genuine pack can be confirmed'].map(t => '<li>' + SVG_OK + '<span>' + esc(t) + '</span></li>').join('') +
@@ -178,7 +178,7 @@ function stepContact() {
 }
 function stepProducts() {
   if (!mfr) { step = 'company'; return renderApplication(); }
-  $('stepBody').innerHTML = '<h3>Products</h3><p class="sub" style="margin-top:4px">List the products you want CheckAm to confirm. Each needs its NAFDAC registration number.</p>' +
+  $('stepBody').innerHTML = '<h3>Products</h3><p class="sub" style="margin-top:4px">List the products you want GetCheckAm to confirm. Each needs its NAFDAC registration number.</p>' +
     (products.length ? '<div class="scroll" style="margin-top:12px"><table class="t"><thead><tr><th>Product</th><th>Strength</th><th>Form</th><th>Pack</th><th>Product number (GTIN)</th><th>NAFDAC no.</th><th>Expires</th><th></th></tr></thead><tbody>' +
       products.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.strength) + '</td><td>' + esc(p.dosage_form) + '</td><td>' + esc(p.pack_size) + '</td><td>' + esc(p.gtin) + '</td><td>' + esc(p.nafdac_no) + '</td><td>' + esc(fmtDate(p.nafdac_expiry)) + '</td><td><button class="btn soft small" type="button" data-del="' + esc(p.id) + '">Remove</button></td></tr>').join('') +
       '</tbody></table></div>' : '<p class="note" style="margin:12px 0">No products yet.</p>') +
@@ -205,7 +205,7 @@ function stepProducts() {
 }
 function stepDocuments() {
   if (!mfr) { step = 'company'; return renderApplication(); }
-  $('stepBody').innerHTML = '<h3>Documents</h3><p class="sub" style="margin-top:4px">PDF or photo, up to 10 MB each. Only CheckAm reviewers can see them.</p><div class="stack" style="margin-top:14px">' +
+  $('stepBody').innerHTML = '<h3>Documents</h3><p class="sub" style="margin-top:4px">PDF or photo, up to 10 MB each. Only GetCheckAm reviewers can see them.</p><div class="stack" style="margin-top:14px">' +
     DOCS.map(d => {
       const mine = docs.filter(x => x.kind === d.kind);
       return '<div><b>' + esc(d.title) + '</b>' + (mine.length ? ' <span class="tag t-ok">Uploaded</span>' : (d.kind === 'other' ? '' : ' <span class="tag t-warn">Needed</span>')) +
@@ -241,7 +241,7 @@ function stepSubmit() {
   const ready = items.every(i => i[1]);
   $('stepBody').innerHTML = '<h3>Review and submit</h3><p class="sub" style="margin-top:4px">Once submitted, your application is locked while we verify it. You can follow every check on your dashboard.</p>' +
     '<ul style="list-style:none;padding:0;margin:16px 0;display:grid;gap:8px">' + items.map(([t, ok, s]) => '<li class="row" style="gap:10px"><span class="tag ' + (ok ? 't-ok' : 't-warn') + '">' + (ok ? 'Done' : 'Missing') + '</span>' + esc(t) + (ok ? '' : ' <button class="btn soft small" type="button" data-go="' + s + '">Fix</button>') + '</li>').join('') + '</ul>' +
-    '<label class="row" style="gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="decl" style="width:22px;height:22px;margin-top:2px"><span>I confirm the information and documents are true, and that I am authorised to act for this company. I understand CheckAm will inform NAFDAC and PCN when the company is approved.</span></label>' +
+    '<label class="row" style="gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="decl" style="width:22px;height:22px;margin-top:2px"><span>I confirm the information and documents are true, and that I am authorised to act for this company. I understand GetCheckAm will inform NAFDAC and PCN when the company is approved.</span></label>' +
     '<p class="err" id="subErr" role="alert"></p><button class="btn" id="subGo" type="button"' + (ready ? '' : ' disabled') + '>Submit for verification</button>';
   view.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { step = b.dataset.go; renderApplication(); }));
   $('subGo').addEventListener('click', async () => {
@@ -302,7 +302,7 @@ const D = { demo: false, data: null, products: [], batches: [], events: [], chec
 let batches = [];
 const num = n => (+n || 0).toLocaleString();
 const plural = (n, one, many) => num(n) + ' ' + (+n === 1 ? one : (many || one + 's'));
-const reviewTag = p => p.review === 'pending' ? '<span class="tag t-warn">Waiting for CheckAm review</span>' : p.review === 'rejected' ? '<span class="tag t-bad">Not accepted</span>' : '';
+const reviewTag = p => p.review === 'pending' ? '<span class="tag t-warn">Waiting for GetCheckAm review</span>' : p.review === 'rejected' ? '<span class="tag t-bad">Not accepted</span>' : '';
 const batchesOf = p => D.batches.filter(b => (b.product_id ? b.product_id === p.id : b.gtin === p.gtin));
 const prefixOk = g => { const pre = String((D.company && D.company.gs1_prefix) || '').replace(/\D/g, ''); return pre.length >= 6 && (g.slice(1).startsWith(pre) || g.startsWith(pre)); };
 
@@ -367,7 +367,7 @@ function drawProduct(md, p) {
   const bs = batchesOf(p);
   md.title(p.name + (p.strength ? ' ' + p.strength : ''), ['GTIN ' + (p.gtin || '—'), p.nafdac_no ? 'NAFDAC ' + p.nafdac_no : '', p.dosage_form, p.pack_size].filter(Boolean).join(' · '));
   md.body.innerHTML =
-    (p.review === 'pending' ? '<p class="info" style="margin-bottom:12px">This GTIN does not start with your GS1 company prefix, so CheckAm is checking it against GS1 records. You can upload batches now; buyers will see Genuine once it is accepted.</p>' : '') +
+    (p.review === 'pending' ? '<p class="info" style="margin-bottom:12px">This GTIN does not start with your GS1 company prefix, so GetCheckAm is checking it against GS1 records. You can upload batches now; buyers will see Genuine once it is accepted.</p>' : '') +
     '<div class="actions"><button class="btn" type="button" id="pBatch">Add a batch</button><button class="btn soft" type="button" id="pImp">Import serial numbers from a file</button></div>' +
     '<h3 style="margin-top:20px">Batches</h3>' +
     (bs.length ? '<div class="batches">' + bs.map(b => '<div class="batch"><div class="top"><span class="lot">Batch ' + esc(b.lot) + '</span>' + (b.recalled ? '<span class="tag t-bad">Recalled</span>' : (+b.serials ? '<span class="tag t-ok">Live</span>' : '<span class="tag t-warn">No serial numbers yet</span>')) + '</div>' +
@@ -433,7 +433,7 @@ function openAddProduct(prefill, onAdded) {
     '<div class="grid2"><div><label class="f" for="npStr">Strength</label><input class="input" id="npStr" placeholder="e.g. 500 mg"></div><div><label class="f" for="npForm">Form</label><input class="input" id="npForm" placeholder="e.g. Tablet"></div></div>' +
     '<div class="grid2"><div><label class="f" for="npGtin">Product number (GTIN)</label><input class="input" id="npGtin" inputmode="numeric" value="' + esc(prefill && prefill.gtin || '') + '" placeholder="the number under the barcode"></div><div><label class="f" for="npPack">Pack size</label><input class="input" id="npPack" placeholder="e.g. 2 x 10"></div></div>' +
     '<div class="grid2"><div><label class="f" for="npNaf">NAFDAC no.</label><input class="input" id="npNaf" placeholder="e.g. A4-1234"></div><div><label class="f" for="npExp">NAFDAC certificate expires</label><input class="input" id="npExp" type="date"></div></div>' +
-    (pre ? '<p class="info" style="margin-top:14px">GTINs that start with your GS1 company prefix <b>' + esc(pre) + '</b> go live at once. Any other GTIN is checked by CheckAm against GS1 records first.</p>' : '') +
+    (pre ? '<p class="info" style="margin-top:14px">GTINs that start with your GS1 company prefix <b>' + esc(pre) + '</b> go live at once. Any other GTIN is checked by GetCheckAm against GS1 records first.</p>' : '') +
     '<p class="err" id="npErr" role="alert"></p><div class="form-actions"><button class="btn" id="npGo" type="button">Add product</button></div>';
   md.body.querySelector(prefill && prefill.gtin ? '#npName' : '#npName').focus();
   md.body.querySelector('#npGo').addEventListener('click', async () => {
@@ -448,7 +448,7 @@ function openAddProduct(prefill, onAdded) {
       if (r.error) { $('npErr').textContent = errText(r.error); return; }
       np = r.data; await refreshDash();
     }
-    toast(np.review === 'ok' ? name + ' added' + (D.demo ? ' (demo, not saved)' : '') : name + ' added. CheckAm will check its GTIN.');
+    toast(np.review === 'ok' ? name + ' added' + (D.demo ? ' (demo, not saved)' : '') : name + ' added. GetCheckAm will check its GTIN.');
     md.close(() => { if (onAdded) onAdded(np); else openProduct(D.products.find(p => p.id === np.id) || np); });
   });
 }
@@ -598,7 +598,7 @@ function openImporter(target, product) {
     step.innerHTML =
       '<p class="info">' + (target
         ? 'Each row needs a <b>serial number</b>. A plain list, one per line, is enough.'
-        : 'Each row is one pack: <b>GTIN, batch, expiry and serial number</b>, plus the manufacturing date if you have it. CheckAm matches every row to a product by its GTIN, so one file can hold several products and batches.') + '</p>' +
+        : 'Each row is one pack: <b>GTIN, batch, expiry and serial number</b>, plus the manufacturing date if you have it. GetCheckAm matches every row to a product by its GTIN, so one file can hold several products and batches.') + '</p>' +
       (!target && prods.length ? '<details style="margin-top:10px"><summary>Your product numbers (' + prods.length + ')</summary><ul class="note" style="margin:8px 0 0;padding-left:18px">' + prods.map(p => '<li>' + esc(p.name + (p.strength ? ' ' + p.strength : '')) + ': <code>' + esc(p.gtin) + '</code></li>').join('') + '</ul></details>' : '') +
       '<label class="drop" id="impDrop" for="impFile" style="margin-top:14px"><b>Drop your file here, or tap to choose</b><span class="note">Excel (.xlsx, .xls), CSV or text, up to 20 MB</span><input class="sr" type="file" id="impFile"></label>' +
       '<details style="margin-top:12px"><summary>Or paste serial numbers</summary><textarea class="input" id="impText" rows="6" style="margin-top:8px" placeholder="One per line, or copy the columns straight from Excel"></textarea><button class="btn soft small" type="button" id="impPasteGo" style="margin-top:8px">Use pasted text</button></details>' +
@@ -648,7 +648,7 @@ function openImporter(target, product) {
       (planned.unknown.length ? '<h3 style="margin-top:18px">New products in this file</h3><p class="note">These GTINs are not on your product list. Add them and their serial numbers are included.</p>' +
         planned.unknown.map(u => '<div class="newp"><span><code>' + esc(u.gtin) + '</code>' + (u.name ? ' ' + esc(u.name) : '') + ' <span class="note">· ' + plural(u.count, 'serial number') + '</span></span><button class="btn soft small" type="button" data-newp="' + esc(u.gtin) + '">Add this product</button></div>').join('') : '') +
       (planned.skipped.length || built.bad || planned.dup ? '<ul class="note" style="margin:12px 0 0;padding-left:18px">' + planned.skipped.map(x => '<li>' + num(x.count) + ' skipped: ' + esc(x.reason) + '</li>').join('') + (built.bad ? '<li>' + num(built.bad) + ' rows skipped: no valid serial number (up to 20 characters, no spaces)</li>' : '') + (planned.dup ? '<li>' + num(planned.dup) + ' repeated rows skipped</li>' : '') + '</ul>' : '') +
-      '<details style="margin-top:16px"' + (planned.plan.length ? '' : ' open') + '><summary><b>Check the columns</b> <span class="note">CheckAm read your file like this</span></summary>' +
+      '<details style="margin-top:16px"' + (planned.plan.length ? '' : ' open') + '><summary><b>Check the columns</b> <span class="note">GetCheckAm read your file like this</span></summary>' +
         '<div class="scroll" style="margin-top:8px"><table class="t"><thead><tr>' + Array.from({ length: cfg.width }, (_, i) => '<th><select class="input" style="min-height:38px;font-size:14px;padding:4px 8px" data-col="' + i + '" aria-label="Column ' + (i + 1) + '">' + COLS.map(([k, l]) => '<option value="' + k + '"' + (cfg.map[i] === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></th>').join('') + '</tr></thead><tbody>' +
         prev.map((r, ri) => '<tr' + (ri === 0 && cfg.hasHeader ? ' class="note"' : '') + '>' + Array.from({ length: cfg.width }, (_, i) => '<td>' + esc(r[i] instanceof Date ? toISODate(r[i]) : r[i] ?? '') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
         '<label class="row" style="gap:8px;margin-top:8px;font-size:15px"><input type="checkbox" id="impHdr"' + (cfg.hasHeader ? ' checked' : '') + ' style="width:20px;height:20px"> The first row is a header</label></details>' +

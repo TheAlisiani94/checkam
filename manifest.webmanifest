@@ -1,6 +1,6 @@
 {
-  "name": "CheckAm — check if it's genuine",
-  "short_name": "CheckAm",
+  "name": "GetCheckAm — check if it's genuine",
+  "short_name": "GetCheckAm",
   "description": "Check if a product is genuine: medicines, food, drinks, cosmetics and more. Free, no sign-up needed.",
   "start_url": "./",
   "scope": "./",

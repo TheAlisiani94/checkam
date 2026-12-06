@@ -1,4 +1,4 @@
-# CheckAm — medicine pack checker
+# GetCheckAm — check if a product is genuine
 
 A free web app that helps people in Nigeria spot fake or tampered medicine.
 Anyone can use it without an account. People who want alerts about fakes in
@@ -77,4 +77,4 @@ Version 1 collects sign-ups. To start, send alerts by hand: filter `subscribers`
 - **partner.html**: manufacturers and importers create an account, fill in their company, contact and products, upload documents (CAC, NAFDAC, PCN, GS1, letter of authority) and submit. They follow the 8 checks on their dashboard and enter the email and courier codes. `partner.html#demo` shows the Demo Pharma example.
 - **admin.html**: reviewers confirm each check against the public records (links are on each check), attach evidence, issue codes and print the courier letter. When all 8 checks pass, the company is approved automatically and notices for NAFDAC and PCN are queued in the Outbox. The first signed-in account to press "Claim owner access" becomes the owner and can add reviewers.
 - **agency.html**: the private link in each agency notice. The agency can object (the company is suspended at once and told to contact the agency) or withdraw the objection (approval returns automatically).
-- In Supabase **Authentication > Providers > Email**, keep "Confirm email" off until the domain email is set up, because Supabase's built-in email only reaches project members. Company emails are verified by the CheckAm email code instead.
+- In Supabase **Authentication > Providers > Email**, keep "Confirm email" off until the domain email is set up, because Supabase's built-in email only reaches project members. Company emails are verified by the GetCheckAm email code instead.

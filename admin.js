@@ -1,4 +1,4 @@
-/* CheckAm admin: review manufacturer applications, record checks, issue codes, send queued messages. */
+/* GetCheckAm admin: review manufacturer applications, record checks, issue codes, send queued messages. */
 (() => {
 'use strict';
 const { SECTORS, checksFor, $, esc, fmtDate, CHECKS, CHECK, DOCS, STATUS, statusTag, toast, sb, errText, progress } = window.CK;
@@ -55,7 +55,7 @@ function renderSignIn() {
 }
 function renderNotAdmin() {
   view.innerHTML = '<section class="card" style="max-width:560px;margin:30px auto"><h2>This account is not an admin</h2>' +
-    '<p class="sub" style="margin-top:8px">If you are setting up CheckAm and no owner exists yet, claim the admin area now. Otherwise ask the owner to add you.</p>' +
+    '<p class="sub" style="margin-top:8px">If you are setting up GetCheckAm and no owner exists yet, claim the admin area now. Otherwise ask the owner to add you.</p>' +
     '<label class="f" for="n">Your name</label><input class="input" id="n" autocomplete="name"><p class="err" id="err" role="alert"></p>' +
     '<button class="btn" id="claim" type="button">Claim owner access</button></section>';
   $('claim').addEventListener('click', async () => {
@@ -205,12 +205,12 @@ async function setStatus(m, s, reason) {
 function printLetter(m, code) {
   const w = window.open('', '_blank');
   if (!w) return toast('Allow pop-ups to print the letter');
-  w.document.write('<!DOCTYPE html><title>CheckAm courier letter</title><body style="font:16px/1.6 Georgia,serif;max-width:640px;margin:40px auto;padding:0 20px">' +
+  w.document.write('<!DOCTYPE html><title>GetCheckAm courier letter</title><body style="font:16px/1.6 Georgia,serif;max-width:640px;margin:40px auto;padding:0 20px">' +
     '<p>' + esc(fmtDate(new Date())) + '</p><p><b>' + esc(m.legal_name) + '</b><br>' + esc(m.factory_address) + '<br>' + esc([m.city, m.state].filter(Boolean).join(', ')) + '</p>' +
-    '<p>Attention: ' + esc(m.contact_name || 'Head of Quality') + '</p><h2 style="font-family:Arial,sans-serif">CheckAm address verification</h2>' +
-    '<p>Your company has applied to be a verified manufacturer on CheckAm, the free app that helps Nigerians check medicine packs. To confirm this address, please sign in to the CheckAm partner portal and enter this code:</p>' +
+    '<p>Attention: ' + esc(m.contact_name || 'Head of Quality') + '</p><h2 style="font-family:Arial,sans-serif">GetCheckAm address verification</h2>' +
+    '<p>Your company has applied to be a verified manufacturer on GetCheckAm, the free app that helps Nigerians check medicine packs. To confirm this address, please sign in to the GetCheckAm partner portal and enter this code:</p>' +
     '<p style="font:700 32px/1 monospace;letter-spacing:.15em;border:2px solid #000;display:inline-block;padding:12px 20px">' + esc(code) + '</p>' +
-    '<p>Partner portal: ' + esc(SITE) + '/partner.html</p><p>If your company did not apply, please ignore this letter and contact NAFDAC.</p><p>CheckAm</p></body>');
+    '<p>Partner portal: ' + esc(SITE) + '/partner.html</p><p>If your company did not apply, please ignore this letter and contact NAFDAC.</p><p>GetCheckAm</p></body>');
   w.document.close(); w.focus(); w.print();
 }
 
@@ -227,7 +227,7 @@ async function renderOutbox() {
       '<pre class="mail">' + esc(body) + '</pre>' +
       (x.sent_at ? '' : '<div class="row" style="margin-top:10px">' + (mail ? '<a class="btn small" href="' + esc(mail) + '">Open in email app</a>' : '') + '<button class="btn soft small" type="button" data-copy="' + esc(x.id) + '">Copy text</button><button class="btn soft small" type="button" data-sent="' + esc(x.id) + '">Mark as sent</button></div>') + '</div>';
   };
-  b.innerHTML = '<div class="banner warn" style="margin-bottom:14px"><p><b>Messages are sent by hand for now.</b> Once getcheckam.com has an email address, CheckAm will send these automatically.</p></div>' +
+  b.innerHTML = '<div class="banner warn" style="margin-bottom:14px"><p><b>Messages are sent by hand for now.</b> Once getcheckam.com has an email address, GetCheckAm will send these automatically.</p></div>' +
     '<h3 style="margin-bottom:10px">To send (' + unsent.length + ')</h3><div class="stack">' + (unsent.map(card).join('') || '<p class="note">Nothing to send.</p>') + '</div>' +
     (sent.length ? '<details style="margin-top:20px"><summary><b>Sent (' + sent.length + ')</b></summary><div class="stack" style="margin-top:10px">' + sent.map(card).join('') + '</div></details>' : '');
   b.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
