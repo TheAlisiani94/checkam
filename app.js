@@ -506,6 +506,14 @@ function evalNafdac(e) {
 }
 function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
+function nafStatus(e, rec) {
+  const L = { notfound: 'Not found', different: 'Different product', renewal: 'Under renewal', same: 'Registered' };
+  if (rec) return rec.status || 'Listed';
+  if (e.nafAnswer) return L[e.nafAnswer] + ' (you checked)';
+  const c = e.community && e.community.counts ? Object.entries(e.community.counts).sort((a, b) => b[1] - a[1])[0] : null;
+  if (c) return L[c[0]] + ' (user report)';
+  return 'Check below';
+}
 function renderNafdac(e, animate) {
   current = e;
   const r = evalNafdac(e), res = e.res || {}, p = r.product, rec = r.official;
@@ -518,7 +526,7 @@ function renderNafdac(e, animate) {
     '<div class="top" style="margin-bottom:10px"><button class="chip" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><span class="sub" style="font-size:14px">' + esc(ago(e.t)) + '</span></div>' +
     '<div class="carton ' + r.level + (animate ? ' enter thunk' : '') + '">' +
       '<div class="flap">' + esc(label) + '</div>' +
-      '<dl><dt>NAFDAC no.</dt><dd>' + esc(shown) + '</dd><dt>Greenbook</dt><dd>' + esc(rec ? (rec.status || 'Listed') : (r.greenbook && r.greenbook.found === false) ? 'Not listed' : 'Not checked') + '</dd><dt>Maker</dt><dd>' + esc(maker || '—') + '</dd><dt>Batch</dt><dd>' + esc(e.q.lot || '—') + '</dd><dt>Expiry</dt><dd>' + esc(e.q.exp ? fmtMonth(new Date(e.q.exp + '-01T00:00:00')) : '—') + '</dd></dl>' +
+      '<dl><dt>NAFDAC no.</dt><dd>' + esc(shown) + '</dd><dt>NAFDAC status</dt><dd>' + esc(nafStatus(e, rec)) + '</dd><dt>Maker</dt><dd>' + esc(maker || '—') + '</dd><dt>Batch</dt><dd>' + esc(e.q.lot || '—') + '</dd><dt>Expiry</dt><dd>' + esc(e.q.exp ? fmtMonth(new Date(e.q.exp + '-01T00:00:00')) : '—') + '</dd></dl>' +
       '<div class="stamp ' + r.level + '" aria-hidden="true"><div>' + esc(r.stamp) + '<small>' + esc(r.small) + '</small></div></div>' +
     '</div>' +
     '<div class="' + (animate ? 'reveal' : '') + '">' +
