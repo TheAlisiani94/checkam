@@ -22,7 +22,7 @@ function renderWho() {
 /* ---------- routing ---------- */
 async function route() {
   renderWho();
-  if (location.hash === '#demo') return renderDemo();
+  if (location.hash.startsWith('#demo')) return renderDemo(location.hash.slice(6));
   if (!session) return renderWelcome();
   try { await loadMine(); } catch (e) { view.innerHTML = '<div class="card"><h2>Could not load your account</h2><p class="err">' + esc(errText(e)) + '</p></div>'; return; }
   if (!mfr || mfr.status === 'draft' || mfr.status === 'rejected') renderApplication(); else renderStatus();
@@ -289,10 +289,70 @@ function renderStatus(demoData) {
     toast('Code confirmed'); await loadMine(); route();
   }));
 }
-async function renderDemo() {
+/* ---------- demos: one example company per kind of product ----------
+   Medicines comes from the database. The others are built here, with invented brands and
+   clearly fake GS1 numbers (prefix 6159999), so partners in every sector see products like theirs. */
+const DEMO_KINDS = [['', 'Medicines'], ['food', 'Food and drinks'], ['cosmetics', 'Cosmetics'], ['water', 'Packaged water']];
+const DEMO_TIPS = {
+  '': 'Medicines usually carry a square GS1 code with the product number, batch, expiry and a serial number on every pack.',
+  food: 'Put a serial number on each tin or carton. For low-cost items like sachets, put it on the bag or carton they are sold in, so retailers and buyers can check the whole bag.',
+  cosmetics: 'Put the code on each bottle, jar or soap wrap. Fakers often refill genuine empty containers, so a code scanned twice in different towns is a strong warning sign.',
+  water: 'Bottled water can carry a code on each pack of bottles. For sachet water, put the code on each bag of 20 sachets, and for dispenser bottles, on each bottle.'
+};
+function buildDemo(kind) {
+  const day = 864e5, now = Date.now(), iso = ms => new Date(ms).toISOString(), d = n => new Date(now + n * day).toISOString().slice(0, 10);
+  const monthEnd = m => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth() + m + 1, 0).toISOString().slice(0, 10); };
+  const C = {
+    food: { legal_name: 'Golden Pail Foods Ltd (example only)', city: 'Agbara', state: 'Ogun', nafdac: 'All three products found on NAFDAC\'s register under Golden Pail Foods Ltd, status active',
+      products: [
+        ['Golden Pail Full Cream Milk Powder (example)', '400 g', 'Tin', '24 tins per carton', '06159999100018', 'A1-0000'],
+        ['Golden Pail Instant Milk Sachets (example)', '12 g', 'Sachet', 'Bag of 210 sachets (code on each bag)', '06159999100025', 'A1-0001'],
+        ['Golden Pail Chocolate Malt Drink (example)', '500 g', 'Refill pack', '12 packs per carton', '06159999100032', 'A1-0002']],
+      batches: [['GP2611A', 0, 60, 300, 41, 0], ['GP2611B', 1, 45, 120, 33, 2], ['GP2610C', 2, 75, 200, 58, 0]],
+      extra: ['Golden Pail Evaporated Milk (example)', '06159999100094', 'GE2611'] },
+    cosmetics: { legal_name: 'Lumora Cosmetics Ltd (example only)', city: 'Ikeja', state: 'Lagos', nafdac: 'All three products found on NAFDAC\'s register under Lumora Cosmetics Ltd, status active',
+      products: [
+        ['Lumora Shea Body Lotion (example)', '400 ml', 'Bottle', '24 bottles per carton', '06159999200015', '02-0000'],
+        ['Lumora Glow Toning Soap (example)', '150 g', 'Bar', '72 bars per carton', '06159999200022', '02-0001'],
+        ['Lumora Cocoa Butter Pomade (example)', '250 g', 'Jar', '36 jars per carton', '06159999200039', '02-0002']],
+      batches: [['LM2611', 0, 50, 240, 52, 3], ['LS2610', 1, 80, 400, 96, 0], ['LP2611', 2, 30, 150, 18, 0]],
+      extra: ['Lumora Hair Food (example)', '06159999200091', 'LH2611'] },
+    water: { legal_name: 'Clearbrook Table Water Ltd (example only)', city: 'Enugu', state: 'Enugu', nafdac: 'All three products found on NAFDAC\'s register under Clearbrook Table Water Ltd, status active',
+      products: [
+        ['Clearbrook Table Water, bottle (example)', '75 cl', 'Bottle', 'Pack of 12 bottles (code on each pack)', '06159999300012', 'A7-0000'],
+        ['Clearbrook Sachet Water (example)', '50 cl', 'Sachet', 'Bag of 20 sachets (code on each bag)', '06159999300029', 'A7-0001'],
+        ['Clearbrook Dispenser Water (example)', '18.9 L', 'Dispenser bottle', '1 bottle', '06159999300036', 'A7-0002']],
+      batches: [['CB2611', 0, 10, 500, 120, 0], ['CS2612', 1, 4, 1000, 310, 5], ['CD2611', 2, 20, 80, 27, 0]],
+      extra: ['Clearbrook Table Water, 1.5 L (example)', '06159999300098', 'CB2615'] }
+  }[kind];
+  if (!C) return null;
+  const products = C.products.map((p, i) => ({ id: 'demo-' + kind + '-p' + i, name: p[0], strength: p[1], dosage_form: p[2], pack_size: p[3], gtin: p[4], nafdac_no: p[5], review: 'ok' }));
+  const shelf = { food: 18, cosmetics: 30, water: 12 }[kind];
+  const batches = C.batches.map((b, i) => ({ id: 'demo-' + kind + '-b' + i, product_id: products[b[1]].id, product: products[b[1]].name, strength: products[b[1]].strength, gtin: products[b[1]].gtin,
+    lot: b[0], mfg_date: d(-b[2]), exp_date: monthEnd(shelf - Math.round(b[2] / 30)), quantity: b[3], serials: b[3], scanned: b[4], copies: b[5], recalled: false }));
+  const checks = [['nafdac', C.nafdac], ['cac', 'CAC public search: active, address matches'], ['gs1', 'Verified by GS1: prefix 6159999 licensed to ' + C.legal_name.replace(' (example only)', '')],
+    ['email', 'Code entered by the company'], ['courier', 'Code entered by the company']].map(([k, n]) => ({ kind: k, status: 'passed', note: n, checked_at: iso(now - 2 * day) }));
+  const events = batches.map((b, i) => ({ action: 'serials_added', detail: b.lot + ': ' + b.serials, at: iso(now - (20 - i) * 3600e3) }))
+    .concat([{ action: 'approved', detail: 'All 5 checks passed; approved automatically', at: iso(now - day) }, { action: 'submitted', detail: 'Application submitted for verification', at: iso(now - 6 * day) }]);
+  const copied = batches.find(b => b.copies);
+  if (copied) events.unshift({ action: 'possible_copy', detail: copied.lot + ': ' + plural(copied.copies, 'code', 'codes') + ' scanned again in another town', at: iso(now - 2 * 3600e3) });
+  return { company: { legal_name: C.legal_name, trading_name: C.legal_name.split(' Ltd')[0], rc_number: 'RC 0000000', gs1_prefix: '6159999', city: C.city, state: C.state, status: 'approved', sector: kind, approved_at: iso(now - day) },
+    checks, products, batches, events, extra: C.extra };
+}
+async function renderDemo(kind) {
+  kind = DEMO_KINDS.some(k => k[0] === kind) ? kind : '';
   view.innerHTML = '<p class="sub">Loading the demo…</p>';
-  try { const d = await publicRpc('demo_portal'); if (!d) throw new Error('Demo not available'); window.__demoData = d; renderStatus(d); }
-  catch (e) { view.innerHTML = '<div class="card"><h2>Demo not available</h2><p class="err">' + esc(errText(e)) + '</p></div>'; }
+  try {
+    const d = kind ? buildDemo(kind) : await publicRpc('demo_portal');
+    if (!d) throw new Error('Demo not available');
+    d.demoKind = kind; window.__demoData = d; renderStatus(d);
+  } catch (e) { view.innerHTML = '<div class="card"><h2>Demo not available</h2><p class="err">' + esc(errText(e)) + '</p></div>'; }
+}
+function demoBanner() {
+  const k = (D.data && D.data.demoKind) || '';
+  return '<div class="banner demo" style="margin-bottom:16px"><h3>Demo dashboard</h3><p>An example company, to show what a verified manufacturer sees. Nothing you do here is saved. <a href="#" id="demoUp">Create your own account</a>.</p>' +
+    '<div class="demo-kinds" role="group" aria-label="Choose a kind of product">' + DEMO_KINDS.map(([v, l]) => '<a class="chip' + (v === k ? ' on' : '') + '" href="#demo' + (v ? '-' + v : '') + '"' + (v === k ? ' aria-current="page"' : '') + '>' + esc(l) + '</a>').join('') + '</div>' +
+    '<p class="demo-tip">' + esc(DEMO_TIPS[k]) + '</p></div>';
 }
 
 /* ---------- verified manufacturer dashboard ----------
@@ -329,7 +389,7 @@ function drawDash() {
   const m = D.company, demo = D.demo;
   const tot = D.batches.reduce((a, b) => ({ s: a.s + (+b.serials || 0), sc: a.sc + (+b.scanned || 0), c: a.c + (+b.copies || 0) }), { s: 0, sc: 0, c: 0 });
   view.innerHTML =
-    (demo ? '<div class="banner demo" style="margin-bottom:16px"><h3>Demo dashboard</h3><p>An example company, to show what a verified manufacturer sees. Nothing you do here is saved. <a href="#" id="demoUp">Create your own account</a>.</p></div>' : '') +
+    (demo ? demoBanner() : '') +
     '<div class="stack">' +
     '<div class="dash-head"><div><h2>' + esc(m.legal_name || 'Your company') + '</h2><p class="sub">' + esc([m.city, m.state].filter(Boolean).join(', ')) + (m.rc_number ? ' · ' + esc(m.rc_number) : '') + '</p></div>' + statusTag(m.status) + '</div>' +
     '<div class="verified">' + SVG_OK.replace('#0b6b45', '#ffffff').replace('stroke="#fff"', 'stroke="#0b6b45"') + '<p><b>Verified on ' + esc(fmtDate(m.approved_at)) + '.</b> Packs you upload show as Genuine when buyers scan them.</p><button class="btn soft small" type="button" id="seeChecks">See verification checks</button></div>' +
@@ -624,7 +684,7 @@ function openImporter(target, product) {
       rows = [['Product', 'Product code', 'Batch No.', 'Mfg. Date', 'Exp. Date', 'Serial No.']]
         .concat(Array.from({ length: 30 }, (_, i) => [p1.name, p1.gtin, 'B2611-A', '15/11/2026', '31/10/2029', 'SA' + String(i + 1).padStart(6, '0')]))
         .concat(Array.from({ length: 20 }, (_, i) => [p2.name, p2.gtin, 'B2611-B', '10/11/2026', '31/07/2028', 'NX' + String(i + 1).padStart(5, '0')]))
-        .concat(Array.from({ length: 12 }, (_, i) => ['Demofen 400 mg', '06159999000042', 'DF2611', '01/11/2026', '30/04/2029', 'DF' + String(i + 1).padStart(5, '0')]));
+        .concat((ex => Array.from({ length: 12 }, (_, i) => [ex[0], ex[1], ex[2], '01/11/2026', '30/04/2029', ex[2].slice(0, 2) + String(i + 1).padStart(5, '0')]))((D.data && D.data.extra) || ['Demofen 400 mg', '06159999000042', 'DF2611']));
       cfg = guessColumns(rows); stepReview();
     });
   }

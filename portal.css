@@ -150,3 +150,8 @@ dialog.modal.pop.wide{width:min(880px,calc(100vw - 20px))}
 .newp code{font:600 14px ui-monospace,monospace}
 .info{background:var(--mint);border-radius:12px;padding:12px 14px;font-size:15px}
 .dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* demo: switch between kinds of product */
+.demo-kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.demo-kinds .chip{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(0,0,0,.18);background:light-dark(#fff,#1a1608);color:var(--ink);font-weight:700;text-decoration:none}
+.demo-kinds .chip.on{background:#0b6b45;border-color:#0b6b45;color:#fff}
+.demo-tip{margin-top:10px;font-size:15px}
