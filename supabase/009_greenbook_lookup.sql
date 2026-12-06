@@ -14,14 +14,16 @@ create table if not exists nafdac_registry (
 );
 alter table nafdac_registry enable row level security;  -- read only through lookup_nafdac
 
-create or replace function greenbook_fetch(p_key text) returns jsonb
+drop function if exists greenbook_fetch(text);
+create or replace function greenbook_fetch(p_key text, p_shown text default null) returns jsonb
 language plpgsql volatile security definer set search_path = public, extensions as $$
 declare
   c nafdac_registry;
   cols text[] := array['product_name','ingredient.ingredient_name','product_category.name','product_category_id','ingredient.synonym',
                        'NAFDAC','form.name','route.name','strength','applicant.name','approval_date','status'];
-  term text := case when p_key ~ '^[A-Z0-9]{2}[0-9]' then left(p_key, 2) || '-' || substr(p_key, 3) else p_key end;
-  q text := 'draw=1&start=0&length=25&search%5Bvalue%5D=&search%5Bregex%5D=false';
+  -- Search by the number as printed when it has a dash; otherwise by its last 4 digits, then match exactly.
+  term text := case when coalesce(p_shown,'') ~ '^[A-Z0-9]{1,4}\s*-\s*[0-9]+[A-Z]*$' then regexp_replace(p_shown, '\s', '', 'g') else right(regexp_replace(p_key, '[^0-9]', '', 'g'), 4) end;
+  q text := 'draw=1&start=0&length=100&search%5Bvalue%5D=&search%5Bregex%5D=false';
   i int; resp http_response; j jsonb; rows jsonb;
 begin
   select * into c from nafdac_registry where key = p_key;
@@ -47,7 +49,7 @@ begin
     return jsonb_build_object('source', 'greenbook', 'error', left(sqlerrm, 120));
   end;
   select coalesce(jsonb_agg(jsonb_build_object(
-      'name', replace(regexp_replace(x->>'product_name', '^#\s*', ''), '&amp;', '&'),
+      'name', trim(replace(regexp_replace(regexp_replace(x->>'product_name', '^[#*\s]+', ''), '\s*(\(duplicate\))?\s*[#*]+\s*$', '', 'i'), '&amp;', '&')),
       'ingredient', replace(x->>'ingredient_name', '&amp;', '&'),
       'category', x->>'category_name',
       'form', nullif(x->>'form_name', 'NA'), 'route', nullif(x->>'route_name', 'NA'), 'strength', nullif(x->>'strength', 'NA'),
@@ -64,7 +66,7 @@ begin
   return jsonb_build_object('source', 'greenbook', 'found', jsonb_array_length(rows) > 0, 'rows', rows, 'checked_at', now());
 end $$;
 
-revoke execute on function greenbook_fetch from public, anon, authenticated;
+revoke execute on function greenbook_fetch(text, text) from public, anon, authenticated;
 
 -- lookup_nafdac now also returns NAFDAC's own record ('official').
 drop function if exists lookup_nafdac(text, text, date);
@@ -98,7 +100,7 @@ begin
     where r.created_at > now() - interval '180 days'
       and (nafdac_key(r.nafdac_no) = k or (gt is not null and r.gtin = any(gt)));
 
-  official := greenbook_fetch(k);
+  official := greenbook_fetch(k, shown);
 
   return json_build_object('ok', true, 'key', k, 'shown', shown,
     'format_ok', shown ~ '^[A-Z0-9]{1,3}\s*[-–]\s*[0-9]{3,6}\s*[A-Z]{0,2}$' or k ~ '^[A-Z]?[0-9]{5,9}[A-Z]{0,2}$',

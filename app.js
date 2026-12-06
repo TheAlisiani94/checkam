@@ -421,10 +421,12 @@ async function runNafdac(q, keep) {
   renderNafdac(e, true);
 }
 
+const unent = t => t == null ? t : String(t).replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 function evalNafdac(e) {
   const r = e.res || { products: [] }, items = [], add = (l, t) => items.push([l, t]);
   const prods = r.products || [], one = prods.length === 1 ? prods[0] : null, p = one || prods[0] || null;
-  const o = r.official || null, rec = o && o.found && o.rows && o.rows.length ? o.rows[0] : null;
+  const o = r.official || null, rec0 = o && o.found && o.rows && o.rows.length ? o.rows[0] : null;
+  const rec = rec0 ? Object.fromEntries(Object.entries(rec0).map(([k, x]) => [k, unent(x)])) : null;
   const greenbookDown = !o || o.error;
   const today = new Date().toISOString().slice(0, 10);
   const V = (level, stamp, small, title, line) => ({ level, stamp, small, title, line });
@@ -450,6 +452,7 @@ function evalNafdac(e) {
     if (e.match === 'no') bad("Don't use", 'Number misused', 'This number belongs to a different product', 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.');
     else if (e.match === 'yes' && v.level === 'warn' && v.stamp === 'Compare') v = V('ok', 'Registered', 'Pack not confirmed', 'Registered with NAFDAC', 'Your pack matches NAFDAC\'s record. That does not prove this pack is genuine: check the seal, print and expiry.');
   } else if (o && o.found === false && !p) {
+    v = V('warn', 'Not listed', 'In NAFDAC\'s Greenbook', 'Not found in NAFDAC\'s Greenbook', 'CheckAm searched NAFDAC\'s Greenbook for you. Food, drinks, cosmetics and water are not listed there, so check those on NAFDAC\'s site below.');
     add('warn', 'Not in NAFDAC\'s Greenbook. The Greenbook lists medicines, vaccines, medical devices, herbal and veterinary products and disinfectants. If this is one of those, that is a warning sign. Food, drinks, cosmetics and water are not listed there, so check those on NAFDAC\'s site below.');
   } else if (greenbookDown && !r.offline && !p) {
     add('info', 'CheckAm couldn\'t reach NAFDAC\'s Greenbook just now. Check the number on NAFDAC\'s site below.');
@@ -496,7 +499,7 @@ function renderNafdac(e, animate) {
     '<div class="top" style="margin-bottom:10px"><button class="chip" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><span class="sub" style="font-size:14px">' + esc(ago(e.t)) + '</span></div>' +
     '<div class="carton ' + r.level + (animate ? ' enter thunk' : '') + '">' +
       '<div class="flap">' + esc(label) + '</div>' +
-      '<dl><dt>NAFDAC no.</dt><dd>' + esc(shown) + '</dd><dt>Maker</dt><dd>' + esc(maker || '—') + '</dd><dt>Batch</dt><dd>' + esc(e.q.lot || '—') + '</dd><dt>Expiry</dt><dd>' + esc(e.q.exp ? fmtMonth(new Date(e.q.exp + '-01T00:00:00')) : '—') + '</dd></dl>' +
+      '<dl><dt>NAFDAC no.</dt><dd>' + esc(shown) + '</dd><dt>Greenbook</dt><dd>' + esc(rec ? (rec.status || 'Listed') : (r.greenbook && r.greenbook.found === false) ? 'Not listed' : 'Not checked') + '</dd><dt>Maker</dt><dd>' + esc(maker || '—') + '</dd><dt>Batch</dt><dd>' + esc(e.q.lot || '—') + '</dd><dt>Expiry</dt><dd>' + esc(e.q.exp ? fmtMonth(new Date(e.q.exp + '-01T00:00:00')) : '—') + '</dd></dl>' +
       '<div class="stamp ' + r.level + '" aria-hidden="true"><div>' + esc(r.stamp) + '<small>' + esc(r.small) + '</small></div></div>' +
     '</div>' +
     '<div class="' + (animate ? 'reveal' : '') + '">' +
