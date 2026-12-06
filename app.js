@@ -1,4 +1,4 @@
-/* CheckAm — product pack checker (starting with medicines). Plain JavaScript, no build step. */
+/* CheckAm — product pack checker for every NAFDAC-regulated product. Plain JavaScript, no build step. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -84,9 +84,9 @@ const ICON = {
   info: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/><path d="M14 12v8M14 8v.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'
 };
 const LEVEL = {
-  ok:   { stamp: 'No red flags', small: 'Checked by CheckAm', title: 'No red flags found', line: 'Nothing we checked looks wrong. Still buy from a licensed pharmacy.' },
-  warn: { stamp: 'Check well', small: 'Ask the pharmacist', title: 'Check this pack carefully', line: 'Something needs a closer look before you use it.' },
-  bad:  { stamp: "Don't use", small: 'Likely problem', title: 'This pack looks wrong', line: "Don't take it. Show it to a pharmacist and report it." },
+  ok:   { stamp: 'No red flags', small: 'Checked by CheckAm', title: 'No red flags found', line: 'Nothing we checked looks wrong. Still buy from licensed shops and pharmacies.' },
+  warn: { stamp: 'Check well', small: 'Look closely', title: 'Check this pack carefully', line: 'Something needs a closer look before you use it.' },
+  bad:  { stamp: "Don't use", small: 'Likely problem', title: 'This pack looks wrong', line: "Don't use it. Report it, and show it to a pharmacist if it's a medicine." },
   genuine: { stamp: 'Genuine', small: 'Confirmed by maker', title: 'Genuine pack', line: 'Confirmed by the manufacturer. Still check the seal and expiry before use.' }
 };
 

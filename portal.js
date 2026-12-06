@@ -10,14 +10,17 @@ const STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 
 
 // The eight checks, in the order they are shown, with who confirms each and how.
 const CHECKS = [
-  { kind: 'nafdac', title: 'NAFDAC registration', who: 'Checked against the NAFDAC Greenbook', how: 'Every product listed must appear in the Greenbook under your company name with an active status.' },
-  { kind: 'pcn', title: 'PCN premises licence', who: 'Checked against PCN\'s Verify Premises record', how: 'Your premises must be registered with the Pharmacy Council of Nigeria and the licence current.' },
+  { kind: 'nafdac', title: 'NAFDAC registration', who: 'Checked against NAFDAC\'s Greenbook and product register', how: 'Every product listed must be registered with NAFDAC under your company name, with an active status.' },
+  { kind: 'pcn', title: 'PCN premises licence', medicinesOnly: true, who: 'Medicine makers only. Checked against PCN\'s Verify Premises record', how: 'Your premises must be registered with the Pharmacy Council of Nigeria and the licence current.' },
   { kind: 'cac', title: 'CAC company record', who: 'Checked against the CAC public search', how: 'Your company must be active, with the same name and address as your application.' },
   { kind: 'gs1', title: 'GS1 product numbers', who: 'Checked with Verified by GS1', how: 'The GS1 company prefix must be licensed to your company, so nobody else can register your products.' },
   { kind: 'email', title: 'Official email', who: 'Code sent automatically to your official email', how: 'Enter the code we email to your company address. It proves you control the company\'s email.' },
   { kind: 'courier', title: 'Factory address', who: 'Code sent by courier', how: 'We send a code by courier to the factory address on your public records. Enter it here when it arrives.' }
 ];
 const CHECK = Object.fromEntries(CHECKS.map(c => [c.kind, c]));
+const SECTORS = [['medicines', 'Medicines and health products'], ['food', 'Food and drinks'], ['cosmetics', 'Cosmetics and personal care'], ['water', 'Packaged water'], ['other', 'Other NAFDAC-regulated products']];
+// PCN's premises licence applies only to medicine makers.
+const checksFor = sector => CHECKS.filter(c => !c.medicinesOnly || (sector || 'medicines') === 'medicines');
 const DOCS = [
   { kind: 'cac', title: 'CAC certificate of incorporation' },
   { kind: 'nafdac', title: 'NAFDAC certificate(s) of registration', many: true },
@@ -50,7 +53,7 @@ const errText = e => String((e && (e.message || e.error_description || e.msg)) |
 
 function renderChecks(checks, opts = {}) {
   const by = Object.fromEntries((checks || []).map(c => [c.kind, c]));
-  return '<div class="checks">' + CHECKS.map(c => {
+  return '<div class="checks">' + checksFor(opts.sector).map(c => {
     const x = by[c.kind] || { status: 'pending' };
     const st = x.status || 'pending';
     return '<div class="check"><span class="ic ' + st + '" aria-hidden="true">' + icon(st) + '</span><div><h3>' + esc(c.title) + '</h3><p class="who">' + esc(c.who) + '</p>' +
@@ -60,9 +63,10 @@ function renderChecks(checks, opts = {}) {
       '</div><span class="tag ' + (st === 'passed' ? 't-ok' : st === 'failed' ? 't-bad' : 't-info') + '">' + (st === 'passed' ? 'Passed' : st === 'failed' ? 'Needs attention' : 'Waiting') + '</span></div>';
   }).join('') + '</div>';
 }
-function progress(checks) {
-  const n = (checks || []).filter(c => c.status === 'passed' && CHECK[c.kind]).length;
-  return '<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>' + n + ' of ' + CHECKS.length + ' checks passed</b><span class="note">' + (n === CHECKS.length ? 'Complete' : 'Approval is automatic when all ' + CHECKS.length + ' pass') + '</span></div><div class="progress"><i style="width:' + (n / CHECKS.length * 100) + '%"></i></div>';
+function progress(checks, sector) {
+  const req = checksFor(sector), kinds = req.map(c => c.kind);
+  const n = (checks || []).filter(c => c.status === 'passed' && kinds.includes(c.kind)).length, t = req.length;
+  return '<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>' + n + ' of ' + t + ' checks passed</b><span class="note">' + (n === t ? 'Complete' : 'Approval is automatic when all ' + t + ' pass') + '</span></div><div class="progress"><i style="width:' + (n / t * 100) + '%"></i></div>';
 }
 
 function parseGS1(text) {
@@ -109,7 +113,7 @@ addEventListener('popstate', () => {
   if (d._then) setTimeout(d._then, 30);
 });
 
-window.CK = { modal, X_SVG, CFG, $, esc, fmtDate, STATES, CHECKS, CHECK, DOCS, STATUS, statusTag, toast, sb, publicRpc, errText, renderChecks, progress, parseGS1 };
+window.CK = { SECTORS, checksFor, modal, X_SVG, CFG, $, esc, fmtDate, STATES, CHECKS, CHECK, DOCS, STATUS, statusTag, toast, sb, publicRpc, errText, renderChecks, progress, parseGS1 };
 })();
 
 // Show a friendly message when an email link has expired or was already used.

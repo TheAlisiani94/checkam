@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b6b45">
-<meta name="description" content="Check if a product is genuine, starting with medicines. Free, no sign-up needed.">
+<meta name="description" content="Check if a product is genuine: medicines, food, drinks, cosmetics and more. Free, no sign-up needed.">
 <title>CheckAm</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -192,6 +192,14 @@ nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:-8px
 .dots i.on{width:26px;background:#fff}
 .onboard .btn{background:#fff;color:var(--leaf)}
 .onboard .skip{background:none;border:0;color:#fff;opacity:.85;min-height:44px;font-weight:700}
+/* Big screens: the intro sits in a centred panel instead of stretching edge to edge. */
+@media (min-width:760px){
+  .onboard.on{background:rgba(4,20,13,.9);align-items:center;justify-content:center;padding:4vh 0}
+  .onboard .slides,.onboard .ob-foot{width:min(460px,92vw);background:var(--leaf)}
+  .onboard .slides{flex:0 0 auto;height:min(560px,68vh);border-radius:28px 28px 0 0}
+  .onboard .ob-foot{border-radius:0 0 28px 28px;padding:12px 32px 24px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+  .onboard .slides{box-shadow:0 -10px 60px rgba(0,0,0,.2)}
+}
 
 .toast{position:fixed;width:max-content;left:50%;bottom:calc(96px + var(--safe-b));transform:translate(-50%,20px);background:var(--ink);color:var(--mint);padding:12px 18px;border-radius:999px;font-weight:700;z-index:50;opacity:0;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -322,7 +330,7 @@ b.mine{color:var(--saffron-ink)}
       </div>
       <ul class="promise">
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor" opacity=".15"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Free for everyone.</b> No account, no forms.</span></li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor" opacity=".15"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Checking medicines now.</b> Food, drinks and cosmetics are next.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor" opacity=".15"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Any NAFDAC-registered product.</b> Medicines, food, drinks, cosmetics and more.</span></li>
       </ul>
       <input type="file" id="photoIn" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
     </div>
@@ -439,7 +447,7 @@ b.mine{color:var(--saffron-ink)}
     <div class="slide">
       <svg viewBox="0 0 200 200" aria-hidden="true"><rect x="40" y="50" width="120" height="120" rx="10" fill="#fff"/><rect x="40" y="50" width="120" height="28" rx="10" fill="#13915f"/><rect x="40" y="66" width="120" height="12" fill="#13915f"/><g fill="#0b6b45"><rect x="60" y="100" width="6" height="50"/><rect x="60" y="144" width="50" height="6"/><rect x="72" y="100" width="6" height="6"/><rect x="84" y="100" width="6" height="6"/><rect x="96" y="100" width="6" height="6"/><rect x="104" y="108" width="6" height="6"/><rect x="104" y="124" width="6" height="6"/><rect x="78" y="118" width="8" height="8"/><rect x="90" y="130" width="8" height="8"/></g><rect x="122" y="104" width="24" height="5" rx="2" fill="#cfe5d8"/><rect x="122" y="116" width="18" height="5" rx="2" fill="#cfe5d8"/></svg>
       <h2>Fake products harm people every day</h2>
-      <p>Fake medicines, food, drinks and cosmetics often look exactly like the real thing. CheckAm helps you spot the warning signs, starting with medicines.</p>
+      <p>Fake medicines, food, drinks and cosmetics often look exactly like the real thing. CheckAm helps you spot the warning signs before you buy or use them.</p>
     </div>
     <div class="slide">
       <svg viewBox="0 0 200 200" aria-hidden="true"><rect x="58" y="20" width="84" height="160" rx="16" fill="#073f29"/><rect x="64" y="34" width="72" height="128" rx="6" fill="#fff"/><g fill="none" stroke="#f4b400" stroke-width="5" stroke-linecap="round"><path d="M76 66v-12h12M124 54h12v12M136 130v12h-12M88 142H76v-12"/></g><rect class="ob-scan" x="80" y="60" width="40" height="4" rx="2" fill="#f4b400"/><g class="ob-code" fill="#0b6b45"><rect x="86" y="80" width="6" height="40"/><rect x="86" y="114" width="30" height="6"/><rect x="98" y="80" width="6" height="6"/><rect x="110" y="86" width="6" height="6"/><rect x="98" y="96" width="8" height="8"/><rect x="108" y="102" width="6" height="6"/></g></svg>

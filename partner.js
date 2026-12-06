@@ -1,7 +1,7 @@
 /* CheckAm partner portal: manufacturer sign-up, application, documents and verification status. */
 (() => {
 'use strict';
-const { modal, $, esc, fmtDate, STATES, CHECKS, DOCS, statusTag, toast, sb, publicRpc, errText, renderChecks, progress, parseGS1 } = window.CK;
+const { SECTORS, checksFor, modal, $, esc, fmtDate, STATES, CHECKS, DOCS, statusTag, toast, sb, publicRpc, errText, renderChecks, progress, parseGS1 } = window.CK;
 const MCOLS = 'id,owner,status,kind,legal_name,trading_name,rc_number,gs1_prefix,factory_address,city,state,website,official_email,public_phone,contact_name,contact_role,contact_phone,foreign_manufacturer,foreign_country,status_reason,created_at,submitted_at,approved_at';
 const EDITABLE = ['kind', 'legal_name', 'trading_name', 'rc_number', 'gs1_prefix', 'factory_address', 'city', 'state', 'website', 'official_email', 'public_phone', 'contact_name', 'contact_role', 'contact_phone', 'foreign_manufacturer', 'foreign_country'];
 const STEPS = [['company', 'Company'], ['contact', 'Contact'], ['products', 'Products'], ['documents', 'Documents'], ['submit', 'Review and submit']];
@@ -52,15 +52,15 @@ function renderWelcome() {
     '<section class="hero"><div class="stack">' +
       '<h1>Prove your products are genuine. Free.</h1>' +
       '<p class="sub" style="font-size:18px">When a buyer scans one of your packs with CheckAm, they see <b>Genuine, confirmed by the manufacturer</b>. When someone reports a suspicious pack of yours, you get the details privately, with the shop and town, so you can act.</p>' +
-      '<p class="info">We are starting with medicines and other NAFDAC-registered health products. Food, drinks, cosmetics and other consumer goods come next.</p>' +
+      '<p class="info">For every NAFDAC-registered product: medicines, food and drinks, cosmetics, packaged water and more.</p>' +
       '<ul class="benefits">' +
         ['Free for verified manufacturers and importers', 'Uses the GS1 codes you already print for NAFDAC traceability. No new labels.', 'Private reports about suspected fakes of your products', 'Your company is checked against NAFDAC, PCN, CAC and GS1 records, so nobody can pretend to be you', 'Upload batches and serial numbers so each genuine pack can be confirmed'].map(t => '<li>' + SVG_OK + '<span>' + esc(t) + '</span></li>').join('') +
       '</ul>' +
       '<div class="row"><button class="btn" type="button" id="goUp">Create a partner account</button><button class="btn soft" type="button" id="goIn">Sign in</button><a class="btn soft" href="#demo">See the demo dashboard</a></div>' +
-    '</div><div class="art" aria-label="The 8 verification checks">' +
+    '</div><div class="art" aria-label="The verification checks">' +
       '<h3 style="color:#fff">How we verify every company</h3>' +
-      CHECKS.map((c, i) => '<div class="line"><b>' + (i + 1) + '</b>' + esc(c.title) + '</div>').join('') +
-      '<p style="opacity:.9;font-size:15px">When all ' + CHECKS.length + ' pass, approval is automatic. NAFDAC and PCN are informed and can object at any time.</p>' +
+      CHECKS.map((c, i) => '<div class="line"><b>' + (i + 1) + '</b>' + esc(c.title) + (c.medicinesOnly ? ' <span style="font-weight:600;opacity:.8">(medicines only)</span>' : '') + '</div>').join('') +
+      '<p style="opacity:.9;font-size:15px">When all the checks for your products pass, approval is automatic. NAFDAC, and PCN for medicines, are informed and can object at any time.</p>' +
     '</div></section>' +
     '';
   $('goUp').addEventListener('click', () => renderAuth('up'));
@@ -144,6 +144,7 @@ function stepCompany() {
   const kind = val('kind') || 'manufacturer';
   $('stepBody').innerHTML = '<h3>Company details</h3><p class="sub" style="margin-top:4px">Use exactly the details on your CAC and NAFDAC records. We compare them.</p>' +
     '<label class="f" for="f_kind">You are</label><select class="input" id="f_kind"><option value="manufacturer"' + (kind === 'manufacturer' ? ' selected' : '') + '>A manufacturer in Nigeria</option><option value="importer"' + (kind === 'importer' ? ' selected' : '') + '>An importer holding NAFDAC registrations for a foreign manufacturer</option></select>' +
+    '<label class="f" for="f_sector">What do you make?</label><select class="input" id="f_sector">' + SECTORS.map(([k, l]) => '<option value="' + k + '"' + ((val('sector') || 'medicines') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select><p class="note" id="sectorNote" style="margin-top:4px"></p>' +
     '<div class="grid2"><div>' + field('legal_name', 'Company legal name', { hint: 'as on CAC', ac: 'organization' }) + '</div><div>' + field('trading_name', 'Trading or brand name', { hint: 'optional' }) + '</div></div>' +
     '<div class="grid2"><div>' + field('rc_number', 'CAC RC number', { ph: 'e.g. RC 123456' }) + '</div><div>' + field('gs1_prefix', 'GS1 company prefix', { ph: 'e.g. 6151234', hint: 'from your GS1 certificate' }) + '</div></div>' +
     field('factory_address', 'Factory or warehouse address', { hint: 'the address on your NAFDAC and PCN records', ac: 'street-address' }) +
@@ -152,7 +153,9 @@ function stepCompany() {
     '<div id="impBox"' + (kind === 'importer' ? '' : ' hidden') + '><div class="grid2"><div>' + field('foreign_manufacturer', 'Foreign manufacturer') + '</div><div>' + field('foreign_country', 'Country of manufacture') + '</div></div><p class="note">Upload the foreign manufacturer\'s letter authorising you, under Documents.</p></div>' +
     saveBar();
   $('f_kind').addEventListener('change', () => { $('impBox').hidden = $('f_kind').value !== 'importer'; });
-  bindSave(['kind', 'legal_name', 'trading_name', 'rc_number', 'gs1_prefix', 'factory_address', 'city', 'state', 'website', 'foreign_manufacturer', 'foreign_country'], 'contact', () => {
+  const sn = () => { $('sectorNote').textContent = $('f_sector').value === 'medicines' ? 'Medicine makers also need a PCN premises licence: 6 checks in all.' : 'No PCN licence needed: 5 checks in all.'; };
+  $('f_sector').addEventListener('change', sn); sn();
+  bindSave(['kind', 'sector', 'legal_name', 'trading_name', 'rc_number', 'gs1_prefix', 'factory_address', 'city', 'state', 'website', 'foreign_manufacturer', 'foreign_country'], 'contact', () => {
     if (!$('f_legal_name').value.trim()) return 'Enter the company legal name.';
     if (!$('f_rc_number').value.trim()) return 'Enter the CAC RC number.';
     if (!/^\d{6,12}$/.test($('f_gs1_prefix').value.trim())) return 'The GS1 company prefix should be 6 to 12 digits.';
@@ -267,7 +270,7 @@ function renderStatus(demoData) {
     (demo ? '<div class="banner demo" style="margin-bottom:16px"><h3>Demo dashboard</h3><p>This is an example company to show what a verified manufacturer sees. It is not a real business. <a href="#" id="demoUp">Create your own account</a>.</p></div>' : '') +
     '<div class="row" style="justify-content:space-between;margin-bottom:14px"><div><h2>' + esc(m.legal_name || 'Your company') + '</h2><p class="sub">' + esc([m.city, m.state].filter(Boolean).join(', ')) + (m.rc_number ? ' · ' + esc(m.rc_number) : '') + '</p></div>' + statusTag(m.status) + '</div>' +
     '<div class="stack">' + statusBanner(m) +
-    '<section class="card">' + progress(cks) + '<div style="margin-top:16px">' + renderChecks(cks, { how: !demo, extra: (k, x) => codeExtra(k, x, demo) }) + '</div></section>' +
+    '<section class="card">' + progress(cks, m.sector) + '<div style="margin-top:16px">' + renderChecks(cks, { sector: m.sector, how: !demo, extra: (k, x) => codeExtra(k, x, demo) }) + '</div></section>' +
     '<div class="grid2"><section class="card"><h3>Your products</h3><div class="scroll" style="margin-top:10px"><table class="t"><thead><tr><th>Product</th><th>NAFDAC no.</th><th>GTIN</th></tr></thead><tbody>' +
       prods.map(p => '<tr><td>' + esc(p.name) + (p.strength ? ' <span class="note">' + esc(p.strength) + '</span>' : '') + '</td><td>' + esc(p.nafdac_no) + '</td><td>' + esc(p.gtin || '—') + '</td></tr>').join('') +
     '</tbody></table></div>' + '' + '</section>' +
@@ -342,7 +345,7 @@ function drawDash() {
     '<section class="card"><div class="dash-head"><h3>Recent activity</h3>' + (D.events.length > 4 ? '<button class="btn soft small" type="button" id="allAct">See all</button>' : '') + '</div>' + activityList(D.events.slice(0, 4)) + '</section>' +
     '</div>';
   const du = $('demoUp'); if (du) du.addEventListener('click', ev => { ev.preventDefault(); history.replaceState(null, '', location.pathname); route().then(() => { if (!session) renderAuth('up'); }); });
-  $('seeChecks').addEventListener('click', () => { const md = modal('Verification checks', { sub: 'Each check was made against public records.', wide: true }); md.body.innerHTML = progress(D.checks) + '<div style="margin-top:14px">' + renderChecks(D.checks, {}) + '</div>'; });
+  $('seeChecks').addEventListener('click', () => { const md = modal('Verification checks', { sub: 'Each check was made against public records.', wide: true }); md.body.innerHTML = progress(D.checks, D.company && D.company.sector) + '<div style="margin-top:14px">' + renderChecks(D.checks, { sector: D.company && D.company.sector }) + '</div>'; });
   view.querySelectorAll('[data-prod]').forEach(b => b.addEventListener('click', () => openProduct(D.products.find(p => p.id === b.dataset.prod))));
   $('impAll').addEventListener('click', () => openImporter(null));
   $('addProd').addEventListener('click', () => openAddProduct());
