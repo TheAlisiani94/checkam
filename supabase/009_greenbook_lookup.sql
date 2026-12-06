@@ -37,7 +37,8 @@ begin
                      i - 1, cols[i], i - 1, cols[i], i - 1, i - 1, i - 1, case when cols[i] = 'NAFDAC' then urlencode(term) else '' end, i - 1);
   end loop;
   begin
-    perform http_set_curlopt('CURLOPT_TIMEOUT_MS', '8000');
+    perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT_MS', '6000');
+    perform http_set_curlopt('CURLOPT_TIMEOUT_MS', '9000');
     select * into resp from http(('GET', 'https://greenbook.nafdac.gov.ng/?' || q,
       array[http_header('X-Requested-With', 'XMLHttpRequest'), http_header('Accept', 'application/json')], null, null)::http_request);
     if resp.status <> 200 then return jsonb_build_object('source', 'greenbook', 'error', 'status ' || resp.status); end if;
