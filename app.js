@@ -411,8 +411,12 @@ async function runNafdac(q, keep) {
   $('s-result').innerHTML = '<div class="carton"><div class="flap">Checking…</div><dl><dt>NAFDAC no.</dt><dd>' + esc(q.no) + '</dd><dt>Asking</dt><dd>NAFDAC\'s Greenbook</dd></dl></div>';
   go('result');
   const exp = q.exp ? q.exp + '-01' : null;
-  try { e.res = Api.on ? await Api.rpc('lookup_nafdac', { p_no: q.no, p_lot: q.lot || null, p_exp: exp }) : null; }
-  catch (err) { e.res = null; }
+  const [lk, cm] = await Promise.allSettled([
+    Api.on ? Api.rpc('lookup_nafdac', { p_no: q.no, p_lot: q.lot || null, p_exp: exp }) : Promise.resolve(null),
+    Api.on ? Api.rpc('nafdac_answers_summary', { p_no: q.no }) : Promise.resolve(null)
+  ]);
+  e.res = lk.status === 'fulfilled' ? lk.value : null;
+  e.community = cm.status === 'fulfilled' ? cm.value : null;
   // No answer (offline, or the lookup isn't available): fall back to NAFDAC's own check.
   if (!e.res) e.res = { ok: true, offline: navigator.onLine === false, shown: q.no.toUpperCase(), products: [], reports: 0, report_states: [], format_ok: true };
   const pr = e.res.products && e.res.products[0];
@@ -475,6 +479,20 @@ function evalNafdac(e) {
 
   // 3. Nothing automatic: the buyer checks NAFDAC's site and tells us
   if (!rec && !p) {
+    const c = e.community, cn = c && c.counts ? c.counts : {}, tot = c ? +c.total || 0 : 0;
+    if (tot && !e.nafAnswer) {
+      const NAMES = { notfound: 'not found', different: 'a different product', renewal: 'under renewal', same: 'the same product' };
+      const parts = Object.entries(cn).sort((a, b) => b[1] - a[1]).map(([k, n]) => n + ' said ' + NAMES[k]);
+      add('info', plural(tot, 'CheckAm user') + ' checked this number on NAFDAC\'s site: ' + parts.join(', ') + '. Latest ' + ago(Date.parse(c.latest)) + '. These are reports from users, not from NAFDAC: confirm it yourself below.');
+      const [topK, topN] = Object.entries(cn).sort((a, b) => b[1] - a[1])[0];
+      if (topN >= 2 && topN / tot >= 0.6) {
+        const by = ' Reported by ' + topN + ' CheckAm users who checked NAFDAC\'s site. Confirm it yourself below.';
+        if (topK === 'notfound') v = V('bad', 'Not found', 'Users report', 'Users report: NAFDAC has no record of this number', 'Don\'t use it until you have confirmed.' + by);
+        else if (topK === 'different') v = V('bad', 'Misused no.', 'Users report', 'Users report: this number belongs to a different product', 'Don\'t use it until you have confirmed.' + by);
+        else if (topK === 'renewal') v = V('warn', 'Renewal', 'Users report', 'Users report: registration is under renewal', 'Take extra care with this pack.' + by);
+        else v = V('warn', 'Registered', 'Users report', 'Users report: registered to this product', 'That does not prove your pack is genuine.' + by);
+      }
+    }
     const A = e.nafAnswer;
     if (A === 'notfound') { bad("Don't use", 'Not registered', 'NAFDAC has no record of this number', 'A product with an unregistered number should not be on sale. Don\'t use it, and report it.'); add('bad', 'NAFDAC\'s check found no product with this number.'); }
     else if (A === 'different') { bad("Don't use", 'Number misused', 'This number belongs to a different product', 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.'); add('bad', 'NAFDAC lists a different product under this number.'); }
@@ -516,8 +534,9 @@ function renderNafdac(e, animate) {
           '<dt>Approved</dt><dd>' + esc(fmtD(rec.approved)) + '</dd><dt>Valid until</dt><dd>' + esc(fmtD(rec.expires)) + '</dd>' +
         '</dl><p class="note">From NAFDAC\'s Greenbook, checked ' + esc(ago(Date.parse(r.greenbook.checked_at) || e.t)) + '. <a href="' + NAFDAC_LINKS.greenbook + '" target="_blank" rel="noopener">Confirm it on NAFDAC\'s site</a>.</p></div>' : '') +
       ((rec || p) && e.match == null ? '<div class="ask" style="--i:2"><strong>Does your pack say ' + esc(label) + (maker ? ', made by ' + esc(maker) : '') + '?</strong><div class="row"><button type="button" data-m="yes">Yes, same</button><button type="button" data-m="no">No, different</button></div></div>' : '') +
-      (needAsk ? '<div class="ask" style="--i:1"><strong>1. Check the number on NAFDAC\'s site</strong><span class="sub">Copy the number, open NAFDAC\'s check and paste it under "Verify Products". For medicines you can also search the Greenbook.</span>' +
-        '<div class="row" style="flex-wrap:wrap"><button type="button" id="nCopy">Copy number</button><a class="btn soft small" href="' + NAFDAC_LINKS.verify + '" target="_blank" rel="noopener">Open NAFDAC check</a><a class="btn soft small" href="' + NAFDAC_LINKS.greenbook + '" target="_blank" rel="noopener">Greenbook</a></div>' +
+      (needAsk ? '<div class="ask" style="--i:1"><strong>1. Check the number on NAFDAC\'s site</strong><span class="sub">NAFDAC\'s Verify page has an "I\'m not a robot" check, so only you can use it. The button below copies ' + esc(shown) + ' and opens it: paste the number in the Verify box, then come back here.</span>' +
+        '<a class="btn" id="nOpen" href="' + NAFDAC_LINKS.verify + '#verify" target="_blank" rel="noopener">Copy number and open NAFDAC</a>' +
+        '<div class="row" style="flex-wrap:wrap"><button type="button" id="nCopy">Copy number only</button><a class="btn soft small" href="' + NAFDAC_LINKS.greenbook + '" target="_blank" rel="noopener">Greenbook</a></div>' +
         '<strong style="margin-top:12px">2. What did NAFDAC show?</strong><div class="row" style="flex-wrap:wrap">' +
         [['notfound', 'Not found'], ['different', 'A different product'], ['renewal', 'Under renewal'], ['same', 'Same as my pack']].map(([k, l]) => '<button type="button" data-a="' + k + '"' + (e.nafAnswer === k ? ' aria-pressed="true"' : '') + '>' + l + '</button>').join('') + '</div></div>' : '') +
       (p && !e.q.lot && p.has_batches && e.match !== 'no' ? '<div class="ask" style="--i:3"><strong>Check the batch too</strong><div class="row"><input class="input" id="nL2" placeholder="Batch" autocapitalize="characters"><input class="input" id="nE2" type="month" aria-label="Expiry"></div><div class="row"><button type="button" id="nAgain">Check batch</button></div></div>' : '') +
@@ -536,7 +555,14 @@ function renderNafdac(e, animate) {
   });
   $('reportBtn').addEventListener('click', () => openReport(e, { g: p && p.gtin || '', sn: '', lot: e.q.lot || '', exp: e.q.exp ? new Date(e.q.exp + '-01T00:00:00') : null, nafdac: shown, product: label === 'NAFDAC number check' ? '' : label, maker: maker || '' }));
   $('s-result').querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { e.match = b.dataset.m; updateHistory(e); renderNafdac(e, false); }));
-  $('s-result').querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { e.nafAnswer = b.dataset.a; updateHistory(e); renderNafdac(e, false); }));
+  $('s-result').querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => {
+    e.nafAnswer = b.dataset.a; updateHistory(e); renderNafdac(e, false);
+    if (Api.on) Api.rpc('record_nafdac_answer', { p_no: shown, p_answer: e.nafAnswer, p_device: device, p_state: e.opts.state || null }).catch(() => {});
+    toast('Thanks. This helps the next person who checks ' + shown);
+  }));
+  const op = $('nOpen'); if (op) op.addEventListener('click', ev => {
+    try { navigator.clipboard.writeText(shown).then(() => toast('Copied ' + shown + '. Paste it into NAFDAC\'s Verify box')).catch(() => {}); } catch (err) {}
+  });
   const cp = $('nCopy'); if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(shown); toast('Copied ' + shown); } catch (err) { toast('Number: ' + shown); } });
   const ag = $('nAgain'); if (ag) ag.addEventListener('click', () => { const lot = $('nL2').value.trim().toUpperCase(); if (!lot) { toast('Type the batch first'); return; } runNafdac(Object.assign({}, e.q, { lot, exp: $('nE2').value }), e); });
 }
