@@ -163,7 +163,7 @@ function evaluate(e) {
 }
 
 /* ---------- screens ---------- */
-const ORDER = ['home', 'result', 'history', 'alerts', 'me'];
+const ORDER = ['home', 'result', 'history', 'alerts', 'biz', 'me'];
 let currentScreen = 'home';
 // Where the result screen's Back button returns to: the scan page, or My checks when opened from there.
 let resultFrom = 'home', histScroll = 0;
