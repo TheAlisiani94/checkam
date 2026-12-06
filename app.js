@@ -456,8 +456,8 @@ function evalNafdac(e) {
     if (e.match === 'no') bad("Don't use", 'Number misused', 'This number belongs to a different product', 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.');
     else if (e.match === 'yes' && v.level === 'warn' && v.stamp === 'Compare') v = V('ok', 'Registered', 'Pack not confirmed', 'Registered with NAFDAC', 'Your pack matches NAFDAC\'s record. That does not prove this pack is genuine: check the seal, print and expiry.');
   } else if (o && o.found === false && !p) {
-    v = V('warn', 'Not listed', 'In NAFDAC\'s Greenbook', 'Not found in NAFDAC\'s Greenbook', 'CheckAm searched NAFDAC\'s Greenbook for you. Food, drinks, cosmetics and water are not listed there, so check those on NAFDAC\'s site below.');
-    add('warn', 'Not in NAFDAC\'s Greenbook. The Greenbook lists medicines, vaccines, medical devices, herbal and veterinary products and disinfectants. If this is one of those, that is a warning sign. Food, drinks, cosmetics and water are not listed there, so check those on NAFDAC\'s site below.');
+    v = V('warn', 'Check NAFDAC', 'Main register', 'Check this number on NAFDAC\'s main register', 'CheckAm can read NAFDAC\'s Greenbook, but this number is in NAFDAC\'s main register, which only you can open. It takes a minute.');
+    add('info', 'This number isn\'t in the Greenbook, NAFDAC\'s list of medicines, medical devices, herbal and veterinary products and disinfectants. That is normal for food, drinks, cosmetics and water, and does not mean the number is fake. NAFDAC\'s main register covers every product: check it below.');
   } else if (greenbookDown && !r.offline && !p) {
     add('info', 'CheckAm couldn\'t reach NAFDAC\'s Greenbook just now. Check the number on NAFDAC\'s site below.');
   }
@@ -483,20 +483,21 @@ function evalNafdac(e) {
     if (tot && !e.nafAnswer) {
       const NAMES = { notfound: 'not found', different: 'a different product', renewal: 'under renewal', same: 'the same product' };
       const parts = Object.entries(cn).sort((a, b) => b[1] - a[1]).map(([k, n]) => n + ' said ' + NAMES[k]);
-      add('info', plural(tot, 'CheckAm user') + ' checked this number on NAFDAC\'s site: ' + parts.join(', ') + '. Latest ' + ago(Date.parse(c.latest)) + '. These are reports from users, not from NAFDAC: confirm it yourself below.');
+      items.unshift(['info', plural(tot, 'CheckAm user') + ' checked this number on NAFDAC\'s site: ' + parts.join(', ') + '. Latest ' + ago(Date.parse(c.latest)) + '. These are reports from users, not from NAFDAC: confirm it yourself below.']);
       const [topK, topN] = Object.entries(cn).sort((a, b) => b[1] - a[1])[0];
-      if (topN >= 2 && topN / tot >= 0.6) {
-        const by = ' Reported by ' + topN + ' CheckAm users who checked NAFDAC\'s site. Confirm it yourself below.';
+      const enough = (topK === 'renewal' || topK === 'same') ? topN >= 1 : topN >= 2;
+      if (enough && topN / tot >= 0.6) {
+        const by = ' Reported by ' + plural(topN, 'CheckAm user') + ' who checked NAFDAC\'s site. Confirm it yourself below.';
         if (topK === 'notfound') v = V('bad', 'Not found', 'Users report', 'Users report: NAFDAC has no record of this number', 'Don\'t use it until you have confirmed.' + by);
         else if (topK === 'different') v = V('bad', 'Misused no.', 'Users report', 'Users report: this number belongs to a different product', 'Don\'t use it until you have confirmed.' + by);
-        else if (topK === 'renewal') v = V('warn', 'Renewal', 'Users report', 'Users report: registration is under renewal', 'Take extra care with this pack.' + by);
-        else v = V('warn', 'Registered', 'Users report', 'Users report: registered to this product', 'That does not prove your pack is genuine.' + by);
+        else if (topK === 'renewal') v = V('warn', 'Renewal', 'Users report', 'Found on NAFDAC\'s register, under renewal', 'The registration has expired and is awaiting renewal. Take extra care with this pack.' + by);
+        else v = V('warn', 'Registered', 'Users report', 'Found on NAFDAC\'s register', 'That does not prove your pack is genuine.' + by);
       }
     }
     const A = e.nafAnswer;
     if (A === 'notfound') { bad("Don't use", 'Not registered', 'NAFDAC has no record of this number', 'A product with an unregistered number should not be on sale. Don\'t use it, and report it.'); add('bad', 'NAFDAC\'s check found no product with this number.'); }
     else if (A === 'different') { bad("Don't use", 'Number misused', 'This number belongs to a different product', 'Fakers often print a real product\'s number. Don\'t use this pack, and report it.'); add('bad', 'NAFDAC lists a different product under this number.'); }
-    else if (A === 'renewal') { v = V('warn', 'Renewal', 'Registration expired', 'Registration is under renewal', 'NAFDAC shows this registration as expired and awaiting renewal. Take extra care with this pack.'); add('warn', 'NAFDAC shows this product\'s registration as under renewal.'); }
+    else if (A === 'renewal') { v = V('warn', 'Renewal', 'Registration expired', 'Found on NAFDAC\'s register, under renewal', 'You checked NAFDAC\'s site: the registration has expired and is awaiting renewal. Take extra care with this pack.'); add('warn', 'NAFDAC shows this product\'s registration as under renewal.'); }
     else if (A === 'same') { v = V('warn', 'Registered', 'Pack not confirmed', 'Registered number, pack not confirmed', 'The number belongs to this product. That does not prove your pack is genuine.'); add('ok', 'NAFDAC lists this product under this number.'); }
   }
 
