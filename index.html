@@ -192,13 +192,6 @@ nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:-8px
 .dots i.on{width:26px;background:#fff}
 .onboard .btn{background:#fff;color:var(--leaf)}
 .onboard .skip{background:none;border:0;color:#fff;opacity:.85;min-height:44px;font-weight:700}
-/* Big screens: the intro sits in a centred panel instead of stretching edge to edge. */
-@media (min-width:760px){
-  .onboard.on{background:rgba(4,20,13,.9);align-items:center;justify-content:center;padding:4vh 0}
-  .onboard .slides,.onboard .ob-foot{width:min(460px,92vw);background:var(--leaf)}
-  .onboard .slides{flex:0 0 auto;height:min(560px,68vh);border-radius:28px 28px 0 0}
-  .onboard .ob-foot{border-radius:0 0 28px 28px;padding:12px 32px 24px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
-  .onboard .slides{box-shadow:0 -10px 60px rgba(0,0,0,.2)}
 }
 
 .toast{position:fixed;width:max-content;left:50%;bottom:calc(96px + var(--safe-b));transform:translate(-50%,20px);background:var(--ink);color:var(--mint);padding:12px 18px;border-radius:999px;font-weight:700;z-index:50;opacity:0;pointer-events:none;max-width:90vw;text-align:center}
@@ -306,6 +299,44 @@ b.mine{color:var(--saffron-ink)}
 @keyframes stamp{0%{opacity:0;transform:rotate(-24deg) scale(2.4)}70%{opacity:1}100%{opacity:1;transform:rotate(-12deg) scale(1)}}
 @keyframes thunk{30%{transform:translateY(4px) scale(.99)}100%{transform:none}}
 @keyframes draw{to{stroke-dashoffset:0}}
+
+/* ---------- Big screens (laptops, desktops): a full-width layout. Phones are unchanged. ---------- */
+.nav-brand{display:none}
+@media (min-width:960px){
+  body{background:var(--mint)}
+  .app{max-width:none;margin:0;border-radius:0;box-shadow:none;min-height:100vh}
+  nav.tabs{position:fixed;top:0;bottom:auto;left:0;right:0;height:72px;padding:0 max(32px,calc((100% - 1120px)/2));display:flex;align-items:center;gap:6px;border-top:0;border-bottom:1px solid var(--line)}
+  .nav-brand{display:flex;margin-right:auto;text-decoration:none}
+  nav.tabs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;font-size:15px;border-radius:999px}
+  nav.tabs svg{width:20px;height:20px}
+  nav.tabs button:hover{background:var(--paper);color:var(--ink)}
+  nav.tabs button[aria-current=page]{background:light-dark(#d6efe1,#163327)}
+  nav.tabs button[aria-current=page]::before{display:none}
+  nav.tabs .badge{position:static;margin-left:-2px}
+  .screen{padding:112px max(40px,calc((100% - 760px)/2)) 72px}
+  #s-home{padding-left:max(40px,calc((100% - 1120px)/2));padding-right:max(40px,calc((100% - 1120px)/2))}
+  #s-home .top .brand{visibility:hidden}
+  #s-home .top{margin-bottom:8px}
+  .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);grid-template-areas:"h scan" "sub scan" "alt scan" "promise scan";justify-items:start;align-items:center;text-align:left;column-gap:64px;row-gap:22px;padding:24px 0 56px}
+  .hero h1{grid-area:h;font-size:clamp(48px,5vw,68px);max-width:11ch;align-self:end}
+  .hero .sub{grid-area:sub;font-size:20px;max-width:36ch}
+  .hero .alt{grid-area:alt;justify-content:flex-start}
+  .hero .promise{grid-area:promise;max-width:420px;font-size:16px}
+  .hero .scanbtn{grid-area:scan;justify-self:center;width:300px;margin:0}
+  .hero .scanbtn span{font-size:24px}
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .steps li{grid-template-columns:1fr;align-items:start;align-content:start;gap:14px;padding:20px}
+  .sheet{top:50%;bottom:auto;width:min(560px,92vw);border-radius:24px;max-height:86vh;transform:translate(-50%,-46%);opacity:0;transition:opacity .2s,transform .25s}
+  .sheet.on{transform:translate(-50%,-50%);opacity:1}
+  .sheet::before{display:none}
+  .toast{bottom:32px}
+  /* Intro: fills the screen, art beside the words, buttons kept to a sensible width */
+  .slide{grid-template-columns:280px minmax(0,460px);grid-template-areas:"art h" "art p";justify-content:center;align-content:center;justify-items:start;text-align:left;column-gap:64px;row-gap:18px;padding:40px}
+  .slide svg{grid-area:art;width:280px;align-self:center}
+  .slide h2{grid-area:h;font-size:46px;align-self:end}
+  .slide p{grid-area:p;font-size:20px;max-width:34ch;align-self:start}
+  .ob-foot{width:360px;margin:0 auto;padding:16px 0 56px}
+}
 </style>
 </head>
 <body>
@@ -416,6 +447,7 @@ b.mine{color:var(--saffron-ink)}
 </main>
 
 <nav class="tabs" aria-label="Main">
+  <a class="nav-brand brand" href="./" aria-label="CheckAm home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0b6b45"/><path d="M11 21l6 6 12-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>CheckAm</a>
   <button type="button" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Scan</button>
   <button type="button" data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>My checks</button>
   <button type="button" data-tab="alerts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Alerts<i class="badge" id="alertBadge"></i></button>
