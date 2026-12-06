@@ -165,6 +165,12 @@ function evaluate(e) {
 /* ---------- screens ---------- */
 const ORDER = ['home', 'result', 'history', 'alerts', 'me'];
 let currentScreen = 'home';
+// Where the result screen's Back button returns to: the scan page, or My checks when opened from there.
+let resultFrom = 'home', histScroll = 0;
+function goBackFromResult() {
+  const to = resultFrom; resultFrom = 'home'; go(to);
+  if (to === 'history') requestAnimationFrame(() => { const el = $('s-history'); if (el) el.scrollTop = histScroll; });
+}
 function go(name) {
   const from = ORDER.indexOf(currentScreen), to = ORDER.indexOf(name);
   document.querySelectorAll('.screen').forEach(s => {
@@ -175,7 +181,7 @@ function go(name) {
   });
   void from;
   currentScreen = name;
-  const tab = name === 'result' ? 'home' : name;
+  const tab = name === 'result' ? resultFrom : name;
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   if (name === 'history') renderHistory();
   if (name === 'alerts') renderAlerts();
@@ -227,6 +233,7 @@ $('placeChip').addEventListener('click', () => {
 /* ---------- running a check ---------- */
 let current = null;
 async function runCheck(fields, opts = {}) {
+  resultFrom = 'home';
   const p = place();
   const e = { id: Date.now().toString(36), t: Date.now(), fields, printed: opts.printed ?? null, copy: opts.copy ?? null, verify: opts.verify ?? null, opts: { city: p.city, state: p.state, sample: !!opts.sample, tour: !!opts.tour, name: opts.name || '' } };
   $('s-result').innerHTML = '<div class="carton"><div class="flap">Checking…</div><dl><dt>Reading</dt><dd>Product, batch, expiry, serial</dd></dl></div>';
@@ -275,7 +282,7 @@ function renderResult(e, animate) {
       '</div>' +
       '<p class="note" style="--i:5">CheckAm finds warning signs. A clean result is not proof that a pack is genuine.</p>' +
     '</div>';
-  $('backBtn').addEventListener('click', () => go('home'));
+  $('backBtn').addEventListener('click', goBackFromResult);
   $('againBtn').addEventListener('click', openScanner);
   $('shareBtn').addEventListener('click', () => share(r));
   const rb = $('reportBtn'); if (rb) rb.addEventListener('click', () => e.opts.sample ? toast('Report a real pack after you scan it') : openReport(e, r));
@@ -405,6 +412,7 @@ function openNafdac(prefill) {
 }
 
 async function runNafdac(q, keep) {
+  if (!keep) resultFrom = 'home';
   const p = place();
   const e = keep || { kind: 'nafdac', id: Date.now().toString(36), t: Date.now(), fields: {}, q, res: null, match: null, nafAnswer: null, opts: { city: p.city, state: p.state } };
   e.q = q;
@@ -556,7 +564,7 @@ function renderNafdac(e, animate) {
         '<div class="row"><button class="btn soft" id="shareBtn" type="button">Share result</button><button class="btn soft" id="reportBtn" type="button">Report this pack</button></div>' +
       '</div>' +
     '</div>';
-  $('backBtn').addEventListener('click', () => go('home'));
+  $('backBtn').addEventListener('click', goBackFromResult);
   $('againBtn').addEventListener('click', () => openNafdac());
   $('shareBtn').addEventListener('click', () => {
     const txt = 'I checked NAFDAC no. ' + shown + (rec ? ' (' + rec.name + ', ' + rec.status + ')' : '') + ' with CheckAm: ' + r.title + '. Check yours free: ' + location.origin + location.pathname;
@@ -688,7 +696,7 @@ function renderHistory() {
       return '<button class="item" type="button" data-h="' + i + '"><span class="dot ' + tint + '">' + ICON[n.level].replace('class="draw" ', '') + '</span><span><strong>NAFDAC ' + esc((e.res && e.res.shown) || e.q.no) + '</strong><small>' + esc(n.official ? n.official.name : n.product ? n.product.name : 'Number check') + ' · ' + esc(ago(e.t)) + '</small></span><span class="tag ' + tint + '">' + esc(n.stamp) + '</span></button>'; }
     const r = evaluate(e); const tint = { ok: 't-ok', warn: 't-warn', bad: 't-bad' }[r.level];
     return '<button class="item" type="button" data-h="' + i + '"><span class="dot ' + tint + '">' + ICON[r.level].replace('class="draw" ', '') + '</span><span><strong>' + esc(r.g || 'Unknown code') + '</strong><small>Batch ' + esc(r.lot || '—') + ' · ' + esc(ago(e.t)) + '</small></span><span class="tag ' + tint + '">' + esc(LEVEL[r.level].stamp) + '</span></button>'; }).join('');
-  $('histList').querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => { const e = store.get('history', [])[+b.dataset.h]; if (e) { if (e.kind === 'nafdac') renderNafdac(e, false); else renderResult(e, false); go('result'); } }));
+  $('histList').querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => { const e = store.get('history', [])[+b.dataset.h]; if (e) { histScroll = $('s-history').scrollTop; resultFrom = 'history'; if (e.kind === 'nafdac') renderNafdac(e, false); else renderResult(e, false); go('result'); } }));
 }
 $('clearHist').addEventListener('click', () => {
   openSheet('<h2 id="sheetH">Clear all checks?</h2><p class="sub" style="margin:8px 0 18px">This removes your check history from this phone. Shared community data is not affected.</p><div class="row"><button class="btn soft" id="cNo" type="button">Keep</button><button class="btn" id="cYes" type="button" style="background:var(--hib)">Clear history</button></div>', () => {
