@@ -311,7 +311,7 @@ b.mine{color:var(--saffron-ink)}
     </div>
     <div class="hero">
       <h1 id="h-home">Is this product real?</h1>
-      <p class="sub">Point your camera at the small square code on the pack. You'll know in seconds.</p>
+      <p class="sub">Scan the barcode on the pack, or the small square code if it has one. You'll know in seconds.</p>
       <button class="scanbtn" id="scanBtn" type="button" aria-label="Scan a pack">
         <span class="in"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#fff"><rect x="4" y="4" width="4" height="40"/><rect x="4" y="40" width="40" height="4"/><rect x="12" y="4" width="4" height="4"/><rect x="20" y="4" width="4" height="4"/><rect x="28" y="4" width="4" height="4"/><rect x="36" y="4" width="4" height="4"/><rect x="40" y="8" width="4" height="4"/><rect x="40" y="16" width="4" height="4"/><rect x="40" y="24" width="4" height="4"/><rect x="40" y="32" width="4" height="4"/><rect x="14" y="14" width="6" height="6"/><rect x="26" y="14" width="6" height="6"/><rect x="20" y="22" width="6" height="6"/><rect x="14" y="30" width="6" height="6"/><rect x="30" y="28" width="6" height="6"/></g></svg><span>Scan pack</span></span>
       </button>
@@ -329,9 +329,9 @@ b.mine{color:var(--saffron-ink)}
     <div class="section">
       <div class="h-row"><h3>How it works</h3><button class="link-btn" type="button" data-guide><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>Watch the 30-second guide</button></div>
       <ol class="steps">
-        <li><b>1</b><span>Find the small square dot code on the box, usually near the expiry date.</span></li>
-        <li><b>2</b><span>Scan it. We read the product, batch, expiry and serial number.</span></li>
-        <li><b>3</b><span>We check for invented numbers, changed dates and copied codes.</span></li>
+        <li><b>1</b><span>Scan the barcode on the box, or the small square code if there is one.</span></li>
+        <li><b>2</b><span>Barcode only? Add the NAFDAC number, batch and expiry printed near it.</span></li>
+        <li><b>3</b><span>We check for invented numbers, changed dates, copied codes and NAFDAC's records.</span></li>
       </ol>
     </div>
     <div class="section">
@@ -419,7 +419,7 @@ b.mine{color:var(--saffron-ink)}
 <div class="scanner" id="scanner" role="dialog" aria-modal="true" aria-label="Scanner">
   <video id="video" playsinline muted></video>
   <div class="shade"><div class="vf" id="vf"><i></i><i></i><i></i><i></i><div class="line"></div></div></div>
-  <p class="hint">Point at the small square code<small>Hold steady, about a hand's length away</small></p>
+  <p class="hint">Point at the barcode or square code<small>Hold steady, about a hand's length away</small></p>
   <div class="err" id="camErr"></div>
   <div class="bar">
     <button class="round" id="torchBtn" type="button" aria-label="Torch" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="currentColor"/></svg></button>
@@ -443,8 +443,8 @@ b.mine{color:var(--saffron-ink)}
     </div>
     <div class="slide">
       <svg viewBox="0 0 200 200" aria-hidden="true"><rect x="58" y="20" width="84" height="160" rx="16" fill="#073f29"/><rect x="64" y="34" width="72" height="128" rx="6" fill="#fff"/><g fill="none" stroke="#f4b400" stroke-width="5" stroke-linecap="round"><path d="M76 66v-12h12M124 54h12v12M136 130v12h-12M88 142H76v-12"/></g><rect class="ob-scan" x="80" y="60" width="40" height="4" rx="2" fill="#f4b400"/><g class="ob-code" fill="#0b6b45"><rect x="86" y="80" width="6" height="40"/><rect x="86" y="114" width="30" height="6"/><rect x="98" y="80" width="6" height="6"/><rect x="110" y="86" width="6" height="6"/><rect x="98" y="96" width="8" height="8"/><rect x="108" y="102" width="6" height="6"/></g></svg>
-      <h2>Scan the square code</h2>
-      <p>Most medicine packs carry one, and more products are adding it. Point your camera at it, and CheckAm reads it in a second.</p>
+      <h2>Scan the code on the pack</h2>
+      <p>Point your camera at the barcode, or at the small square code that more packs now carry. CheckAm reads it in a second.</p>
     </div>
     <div class="slide">
       <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="70" fill="none" stroke="#fff" stroke-width="8"/><circle cx="100" cy="100" r="56" fill="none" stroke="#fff" stroke-width="3"/><path class="ob-tick" d="M70 102l20 20 40-44" fill="none" stroke="#f4b400" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>

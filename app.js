@@ -126,11 +126,11 @@ function evaluate(e) {
   const f = e.fields, items = []; let level = 'ok';
   const add = (l, t) => { items.push([l, t]); if (l === 'bad' || (l === 'warn' && level === 'ok')) level = l; };
   const g = (f['01'] || '').replace(/\D/g, ''), sn = f['21'] || '', exp = parseYMD(f['17']);
-  if (f.unknown && !g) add('warn', "This isn't a product pack code. Look for the small square dot code instead.");
+  if (f.unknown && !g) add('warn', "This isn't a product barcode. Scan the barcode near the NAFDAC number, or type the NAFDAC number instead.");
   else if (!g) add('bad', 'No product number in this code. A pack code should always have one.');
   else if (!checkDigitOk(g)) add('bad', 'The product number fails its built-in check. Real numbers always pass, so this one was probably made up or misprinted.');
   else { add('ok', 'The product number is a real-format GS1 number.'); const c = gsCountry(g); if (c) add('info', 'The number was issued through GS1 in ' + c + '. That shows where the brand registered it, not always where it was made.'); }
-  if (f.plain) add('warn', 'This is an ordinary barcode, the same on every pack of this product, so it cannot show whether this one is genuine. Look for the small square dot code.');
+  if (f.plain) add('warn', 'This is an ordinary barcode. It names the product, but it is the same on every pack, so it can\'t show whether this one is genuine. Check the NAFDAC number, batch and expiry printed near it.');
   else if (g && !sn) add('warn', 'There is no serial number, so this pack cannot be told apart from copies.');
   if (f['17'] && !exp) add('bad', 'The expiry date inside the code is not a real date.');
   if (exp) {
@@ -262,6 +262,8 @@ function renderResult(e, animate) {
   current = e;
   const r = evaluate(e), L = Object.assign({}, r.genuine ? LEVEL.genuine : LEVEL[r.level]);
   if (r.genuine && e.verify.maker) L.line = 'Confirmed by ' + e.verify.maker + '. Still check the seal and expiry before use.';
+  const barcodeOnly = !!e.fields.plain && !e.opts.sample && r.level !== 'bad';
+  if (barcodeOnly) Object.assign(L, { stamp: 'Next step', small: 'NAFDAC number', title: 'Barcode read: one more step', line: 'Most packs only have a barcode. Check the NAFDAC number, batch and expiry printed near it.' });
   const nudge = !e.opts.sample && !store.get('profile', null) && Date.now() - store.get('nudgeAt', 0) > 3 * 864e5;
   const ask = r.exp && e.printed == null;
   $('s-result').innerHTML =
@@ -274,6 +276,7 @@ function renderResult(e, animate) {
     '<div class="' + (animate ? 'reveal' : '') + '">' +
       '<div class="verdict ' + r.level + '" style="--i:0"><h2>' + esc(L.title) + '</h2><p class="sub" style="margin-top:6px">' + esc(L.line) + '</p></div>' +
       (ask ? '<div class="ask" style="--i:1"><strong>Look at the expiry date printed on the box. Does it say ' + esc(fmtMonth(r.exp)) + '?</strong><div class="row"><button type="button" data-p="yes">Yes</button><button type="button" data-p="no">No</button><button type="button" data-p="none">No date</button></div></div>' : '') +
+      (barcodeOnly ? '<div class="ask" style="--i:1"><strong>Now check the NAFDAC number</strong><span class="sub">It is printed near the barcode, often as "NAFDAC Reg. No.", with the batch and expiry. CheckAm looks it up in NAFDAC\'s records.</span><button class="btn" type="button" id="toNaf">Check the NAFDAC number</button></div>' : '') +
       '<ul class="checks" style="--i:2">' + r.items.map(([l, t], i) => '<li style="--i:' + (i + 2) + '">' + ICON[l] + '<span>' + esc(t) + '</span></li>').join('') + '</ul>' +
       (nudge ? '<div class="nudge" style="--i:3"><button class="x" id="nudgeX" type="button" aria-label="Dismiss">×</button><h3>Get alerts about fakes near you</h3><p>Free. We\'ll message you when a fake product is found in your state.</p><button class="btn" id="nudgeGo" type="button">Sign up for alerts</button></div>' : '') +
       '<div class="actions" style="--i:4">' +
@@ -284,6 +287,7 @@ function renderResult(e, animate) {
     '</div>';
   $('backBtn').addEventListener('click', goBackFromResult);
   $('againBtn').addEventListener('click', openScanner);
+  const tn = $('toNaf'); if (tn) tn.addEventListener('click', () => openNafdac({ gtin: r.g }));
   $('shareBtn').addEventListener('click', () => share(r));
   const rb = $('reportBtn'); if (rb) rb.addEventListener('click', () => e.opts.sample ? toast('Report a real pack after you scan it') : openReport(e, r));
   $('s-result').querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { e.printed = b.dataset.p; if (!e.opts.sample) updateHistory(e); renderResult(e, false); toast(b.dataset.p === 'yes' ? 'Dates match' : 'Noted'); }));
@@ -369,7 +373,7 @@ async function flushReports() {
 
 /* ---------- typed entry ---------- */
 function openType() {
-  openSheet('<h2 id="sheetH">Type the code</h2><p class="sub" style="margin-top:6px">Look next to the square code. Packs often print GTIN or PC, SN, LOT and EXP.</p>' +
+  openSheet('<h2 id="sheetH">Type the code</h2><p class="sub" style="margin-top:6px">Look next to the barcode or square code. Packs often print GTIN or PC, SN, LOT and EXP.</p>' +
     '<label class="f" for="tG">GTIN or PC (product number)</label><input class="input" id="tG" inputmode="numeric" autocomplete="off" placeholder="14 digits">' +
     '<label class="f" for="tS">SN (serial number)</label><input class="input" id="tS" autocomplete="off" autocapitalize="characters">' +
     '<div class="row"><div><label class="f" for="tL">LOT or batch</label><input class="input" id="tL" autocomplete="off" autocapitalize="characters"></div><div><label class="f" for="tE">EXP</label><input class="input" id="tE" type="month"></div></div>' +
@@ -396,7 +400,8 @@ const NAF_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3
 
 function openNafdac(prefill) {
   const p = prefill || {};
-  openSheet('<h2 id="sheetH">Check with the NAFDAC number</h2><p class="sub" style="margin-top:6px">For packs with no square code. Look for "NAFDAC Reg. No." on the pack.</p>' +
+  openSheet('<h2 id="sheetH">Check with the NAFDAC number</h2><p class="sub" style="margin-top:6px">Look for "NAFDAC Reg. No." on the pack, usually near the barcode, with the batch and expiry.</p>' +
+    (p.gtin ? '<p class="note" style="margin-top:8px">Barcode scanned: <b>' + esc(p.gtin.replace(/^0/, '')) + '</b>. CheckAm will compare it with the maker\'s records.</p>' : '') +
     '<div class="limit compact"><span>A NAFDAC number can expose a fake, but it can\'t prove a pack is genuine, because fakers copy real numbers.</span></div>' +
     '<label class="f" for="nNo">NAFDAC number</label><input class="input" id="nNo" autocomplete="off" autocapitalize="characters" placeholder="e.g. A4-1234" value="' + esc(p.no || '') + '">' +
     '<div class="row"><div><label class="f" for="nL">Batch <small>optional</small></label><input class="input" id="nL" autocomplete="off" autocapitalize="characters" value="' + esc(p.lot || '') + '"></div><div><label class="f" for="nE">Expiry <small>optional</small></label><input class="input" id="nE" type="month" value="' + esc(p.exp || '') + '"></div></div>' +
@@ -406,7 +411,7 @@ function openNafdac(prefill) {
     $('nGo').addEventListener('click', () => {
       const no = $('nNo').value.trim(), key = no.toUpperCase().replace(/^\s*NAFDAC\s*(REG(ISTRATION)?\.?\s*)?(NO\.?|NUMBER)?\s*[:.#-]?\s*/, '').replace(/[^A-Z0-9]/g, '');
       if (key.length < 4) { $('nErr').textContent = 'Type the NAFDAC number as printed, e.g. A4-1234.'; return; }
-      closeSheet(); runNafdac({ no, lot: $('nL').value.trim().toUpperCase(), exp: $('nE').value });
+      closeSheet(); runNafdac({ no, lot: $('nL').value.trim().toUpperCase(), exp: $('nE').value, gtin: p.gtin || '' });
     });
   });
 }
@@ -471,6 +476,11 @@ function evalNafdac(e) {
   }
 
   // 2. Maker's own records on CheckAm
+  const bc = (e.q && e.q.gtin) ? e.q.gtin.padStart(14, '0') : '';
+  if (bc && prods.length && !prods.some(x => x.gtin === bc)) {
+    add('bad', 'The barcode on this pack (' + bc.replace(/^0/, '') + ') is not on the maker\'s records for this NAFDAC number. The barcode or the number may have been copied from another product.');
+    var barcodeMismatch = true;
+  }
   if (p) {
     add('info', 'On CheckAm: ' + [p.name, p.strength, p.form].filter(Boolean).join(', ') + ', made by ' + p.maker + ', a verified CheckAm partner.');
     if (!rec) { v = V('warn', 'Compare', 'With the record', 'Compare your pack with the record', 'Check that your pack shows the same product and maker.'); if (e.match === 'yes') v = V('ok', 'Registered', 'Pack not confirmed', 'Matches the maker\'s record', 'That does not prove this pack is genuine: check the seal, print and expiry.'); }
@@ -510,6 +520,7 @@ function evalNafdac(e) {
   }
 
   if (+r.reports) add('warn', plural(+r.reports, 'report') + ' about this product from CheckAm users in the last 6 months' + (r.report_states && r.report_states.length ? ', in ' + r.report_states.join(', ') : '') + '. See Alerts.');
+  if (typeof barcodeMismatch !== 'undefined' && barcodeMismatch && e.match !== 'no') v = V('bad', "Don't use", 'Barcode mismatch', 'The barcode doesn\'t match this NAFDAC number', 'The maker\'s records list a different barcode for this product. Don\'t use this pack, and report it.');
   return Object.assign(v, { items, product: p, official: rec, greenbook: o });
 }
 function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
@@ -534,7 +545,7 @@ function renderNafdac(e, animate) {
     '<div class="top" style="margin-bottom:10px"><button class="chip" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><span class="sub" style="font-size:14px">' + esc(ago(e.t)) + '</span></div>' +
     '<div class="carton ' + r.level + (animate ? ' enter thunk' : '') + '">' +
       '<div class="flap">' + esc(label) + '</div>' +
-      '<dl><dt>NAFDAC no.</dt><dd>' + esc(shown) + '</dd><dt>NAFDAC status</dt><dd>' + esc(nafStatus(e, rec)) + '</dd><dt>Maker</dt><dd>' + esc(maker || '—') + '</dd><dt>Batch</dt><dd>' + esc(e.q.lot || '—') + '</dd><dt>Expiry</dt><dd>' + esc(e.q.exp ? fmtMonth(new Date(e.q.exp + '-01T00:00:00')) : '—') + '</dd></dl>' +
+      '<dl><dt>NAFDAC no.</dt><dd>' + esc(shown) + '</dd>' + (e.q.gtin ? '<dt>Barcode</dt><dd>' + esc(e.q.gtin.replace(/^0/, '')) + '</dd>' : '') + '<dt>NAFDAC status</dt><dd>' + esc(nafStatus(e, rec)) + '</dd><dt>Maker</dt><dd>' + esc(maker || '—') + '</dd><dt>Batch</dt><dd>' + esc(e.q.lot || '—') + '</dd><dt>Expiry</dt><dd>' + esc(e.q.exp ? fmtMonth(new Date(e.q.exp + '-01T00:00:00')) : '—') + '</dd></dl>' +
       '<div class="stamp ' + r.level + '" aria-hidden="true"><div>' + esc(r.stamp) + '<small>' + esc(r.small) + '</small></div></div>' +
     '</div>' +
     '<div class="' + (animate ? 'reveal' : '') + '">' +
@@ -874,9 +885,9 @@ $('installBtn').addEventListener('click', async () => { if (!installEvt) return;
 /* ---------- guided tour ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, reduceMotion ? Math.min(ms, 60) : ms));
 const TOUR = [
-  { tab: 'home', el: ['#scanBtn'], title: 'Scan a pack', text: 'Tap here, then point your camera at the small square dot code on the pack.', tap: true },
+  { tab: 'home', el: ['#scanBtn'], title: 'Scan a pack', text: 'Tap here, then point your camera at the barcode on the pack, or the small square code if it has one.', tap: true },
   { tab: 'home', el: ['#photoBtn', '#typeBtn'], title: 'No camera?', text: 'Use a photo of the code, or type the numbers printed next to it.' },
-  { tab: 'home', el: ['#nafBtn'], title: 'No square code?', text: 'Type the NAFDAC number instead. It can expose a fake, but it can\'t prove a pack is genuine, because fakers copy real numbers.' },
+  { tab: 'home', el: ['#nafBtn'], title: 'Check the NAFDAC number', text: 'Type the NAFDAC number printed near the barcode. It can expose a fake, but it can\'t prove a pack is genuine, because fakers copy real numbers.' },
   { tab: 'home', el: ['#placeChip'], title: 'Set your town once', text: 'It helps CheckAm notice when the same code turns up in different towns.', tap: true },
   { example: true, el: ['#s-result .carton'], title: 'Your result', text: 'The stamp gives the verdict: No red flags, Check well, or Don\'t use. This example has a changed expiry date.' },
   { el: ['#s-result .checks li:nth-child(1)', '#s-result .checks li:nth-child(2)'], title: 'Why', text: 'Each line explains what was checked. Problems are listed first.' },
