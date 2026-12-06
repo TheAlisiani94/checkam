@@ -371,24 +371,46 @@ async function flushReports() {
 }
 
 
-/* ---------- typed entry ---------- */
-function openType() {
-  openSheet('<h2 id="sheetH">Type the code</h2><p class="sub" style="margin-top:6px">Look next to the barcode or square code. Packs often print GTIN or PC, SN, LOT and EXP.</p>' +
-    '<label class="f" for="tG">GTIN or PC (product number)</label><input class="input" id="tG" inputmode="numeric" autocomplete="off" placeholder="14 digits">' +
-    '<label class="f" for="tS">SN (serial number)</label><input class="input" id="tS" autocomplete="off" autocapitalize="characters">' +
-    '<div class="row"><div><label class="f" for="tL">LOT or batch</label><input class="input" id="tL" autocomplete="off" autocapitalize="characters"></div><div><label class="f" for="tE">EXP</label><input class="input" id="tE" type="month"></div></div>' +
-    '<p class="sub" id="tErr" style="color:var(--hib-ink);min-height:24px;margin-top:8px" role="alert"></p>' +
-    '<div class="actions"><button class="btn" id="tGo" type="button">Check pack</button></div>', () => {
-    $('tGo').addEventListener('click', () => {
-      const g = $('tG').value.replace(/\D/g, '');
-      if (g.length < 8) { $('tErr').textContent = 'Enter the product number: 8 to 14 digits.'; return; }
-      const f = { '01': g.padStart(14, '0'), '21': $('tS').value.trim(), '10': $('tL').value.trim() };
-      const m = $('tE').value; if (m) { const [y, mo] = m.split('-'); f['17'] = y.slice(2) + mo + '00'; }
-      closeSheet(); runCheck(f);
+/* ---------- typed entry: one form for everything printed on the pack ----------
+   Most packs show a NAFDAC number, a batch and an expiry; some also print the barcode digits
+   and, with a square code, a serial number. The check run depends on what is filled in:
+   barcode + serial = full pack check; NAFDAC number = NAFDAC check (with any barcode, batch, expiry);
+   barcode alone = barcode check, which then asks for the NAFDAC number. */
+function openType(prefill) {
+  const p = prefill || {};
+  openSheet('<h2 id="sheetH">Type the numbers on the pack</h2><p class="sub" style="margin-top:6px">Fill in what you can find. The more you add, the stronger the check.</p>' +
+    (p.gtin ? '<p class="note" style="margin-top:8px">Barcode scanned: <b>' + esc(p.gtin.replace(/^0/, '')) + '</b>. Now add the NAFDAC number.</p>' : '') +
+    '<label class="f" for="nNo">NAFDAC number <small>often "NAFDAC Reg. No."</small></label><input class="input" id="nNo" autocomplete="off" autocapitalize="characters" placeholder="e.g. A4-1234" value="' + esc(p.no || '') + '">' +
+    '<div class="row"><div><label class="f" for="nL">Batch or LOT</label><input class="input" id="nL" autocomplete="off" autocapitalize="characters" value="' + esc(p.lot || '') + '"></div><div><label class="f" for="nE">Expiry or EXP</label><input class="input" id="nE" type="month" value="' + esc(p.exp || '') + '"></div></div>' +
+    (p.gtin ? '' :
+    '<details class="more-codes"' + (p.more ? ' open' : '') + '><summary>Add the barcode or square-code numbers</summary>' +
+      '<label class="f" for="tG">Barcode number <small>digits under the barcode, or GTIN / PC</small></label><input class="input" id="tG" inputmode="numeric" autocomplete="off" placeholder="8 to 14 digits">' +
+      '<label class="f" for="tS">Serial number <small>SN, next to a square code</small></label><input class="input" id="tS" autocomplete="off" autocapitalize="characters">' +
+    '</details>') +
+    '<div class="limit compact"><span>A NAFDAC number can expose a fake, but it can\'t prove a pack is genuine, because fakers copy real numbers. A serial number from a square code gives the strongest check.</span></div>' +
+    '<p class="sub" id="nErr" style="color:var(--hib-ink);min-height:24px;margin-top:6px" role="alert"></p>' +
+    '<div class="actions"><button class="btn" id="nGo" type="button">Check pack</button></div>', () => {
+    if (!p.gtin && !p.no) setTimeout(() => $('nNo').focus(), 60);
+    $('nGo').addEventListener('click', () => {
+      const no = $('nNo').value.trim(), key = no.toUpperCase().replace(/^\s*NAFDAC\s*(REG(ISTRATION)?\.?\s*)?(NO\.?|NUMBER)?\s*[:.#-]?\s*/, '').replace(/[^A-Z0-9]/g, '');
+      const g = p.gtin ? p.gtin.replace(/\D/g, '') : ($('tG') ? $('tG').value.replace(/\D/g, '') : ''), sn = $('tS') ? $('tS').value.trim() : '';
+      const lot = $('nL').value.trim().toUpperCase(), exp = $('nE').value;
+      if (g && (g.length < 8 || g.length > 14)) { $('nErr').textContent = 'The barcode number has 8 to 14 digits.'; return; }
+      if (sn && !g) { $('nErr').textContent = 'Add the barcode number too: the serial number is checked with it.'; return; }
+      if (no && key.length < 4) { $('nErr').textContent = 'Type the NAFDAC number as printed, e.g. A4-1234.'; return; }
+      if (!no && (!g || p.gtin)) { $('nErr').textContent = p.gtin ? 'Type the NAFDAC number printed near the barcode.' : 'Type the NAFDAC number, or the barcode number.'; return; }
+      closeSheet();
+      if (g && (sn || !no)) {
+        const f = { '01': g.padStart(14, '0'), '21': sn, '10': lot };
+        if (exp) { const [y, mo] = exp.split('-'); f['17'] = y.slice(2) + mo + '00'; }
+        return runCheck(f);
+      }
+      runNafdac({ no, lot, exp, gtin: g ? g.padStart(14, '0') : '' });
     });
   });
 }
-
+// Kept for older links in results: the NAFDAC check now lives in the same form.
+const openNafdac = prefill => openType(prefill);
 
 /* ---------- checking by NAFDAC number ----------
    A NAFDAC number proves a product is registered, not that this pack is real: fakers copy real numbers.
@@ -397,24 +419,6 @@ function openType() {
 const NAFDAC_LINKS = { verify: 'https://registration.nafdac.gov.ng/', greenbook: 'https://greenbook.nafdac.gov.ng/' };
 const NAF_LIMIT = '<div class="limit" style="--i:6"><strong>What a NAFDAC number can and can\'t tell you</strong><span>It shows that a product is registered with NAFDAC. Fakers often print a real product\'s number, so a matching number does not prove your pack is genuine. It can show that a pack is fake: when the number doesn\'t exist, belongs to another product, or the batch or expiry is wrong. If your pack has a small square code, scan it for a stronger check.</span></div>';
 const NAF_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-function openNafdac(prefill) {
-  const p = prefill || {};
-  openSheet('<h2 id="sheetH">Check with the NAFDAC number</h2><p class="sub" style="margin-top:6px">Look for "NAFDAC Reg. No." on the pack, usually near the barcode, with the batch and expiry.</p>' +
-    (p.gtin ? '<p class="note" style="margin-top:8px">Barcode scanned: <b>' + esc(p.gtin.replace(/^0/, '')) + '</b>. If the maker is on GetCheckAm, the barcode is compared with its records.</p>' : '') +
-    '<div class="limit compact"><span>A NAFDAC number can expose a fake, but it can\'t prove a pack is genuine, because fakers copy real numbers.</span></div>' +
-    '<label class="f" for="nNo">NAFDAC number</label><input class="input" id="nNo" autocomplete="off" autocapitalize="characters" placeholder="e.g. A4-1234" value="' + esc(p.no || '') + '">' +
-    '<div class="row"><div><label class="f" for="nL">Batch <small>optional</small></label><input class="input" id="nL" autocomplete="off" autocapitalize="characters" value="' + esc(p.lot || '') + '"></div><div><label class="f" for="nE">Expiry <small>optional</small></label><input class="input" id="nE" type="month" value="' + esc(p.exp || '') + '"></div></div>' +
-    '<p class="note" style="margin-top:6px">Adding the batch and expiry lets GetCheckAm check them against the maker\'s records, where the maker has joined.</p>' +
-    '<p class="sub" id="nErr" style="color:var(--hib-ink);min-height:24px;margin-top:6px" role="alert"></p>' +
-    '<div class="actions"><button class="btn" id="nGo" type="button">Check</button></div>', () => {
-    $('nGo').addEventListener('click', () => {
-      const no = $('nNo').value.trim(), key = no.toUpperCase().replace(/^\s*NAFDAC\s*(REG(ISTRATION)?\.?\s*)?(NO\.?|NUMBER)?\s*[:.#-]?\s*/, '').replace(/[^A-Z0-9]/g, '');
-      if (key.length < 4) { $('nErr').textContent = 'Type the NAFDAC number as printed, e.g. A4-1234.'; return; }
-      closeSheet(); runNafdac({ no, lot: $('nL').value.trim().toUpperCase(), exp: $('nE').value, gtin: p.gtin || '' });
-    });
-  });
-}
 
 async function runNafdac(q, keep) {
   if (!keep) resultFrom = 'home';
@@ -691,7 +695,6 @@ $('scanPhoto').addEventListener('click', pickPhoto);
 $('scanType').addEventListener('click', () => { closeScanner(); openType(); });
 $('photoBtn').addEventListener('click', pickPhoto);
 $('typeBtn').addEventListener('click', openType);
-$('nafBtn').addEventListener('click', () => openNafdac());
 
 /* ---------- samples ---------- */
 $('samples').innerHTML = SAMPLES.map((s, i) => '<button class="sample" type="button" data-s="' + i + '"><i style="background:' + s.color + '"></i><strong>' + esc(s.name) + '</strong><small>' + esc(s.note) + '</small></button>').join('');
@@ -886,8 +889,7 @@ $('installBtn').addEventListener('click', async () => { if (!installEvt) return;
 const sleep = ms => new Promise(r => setTimeout(r, reduceMotion ? Math.min(ms, 60) : ms));
 const TOUR = [
   { tab: 'home', el: ['#scanBtn'], title: 'Scan a pack', text: 'Tap here, then point your camera at the barcode on the pack, or the small square code if it has one.', tap: true },
-  { tab: 'home', el: ['#photoBtn', '#typeBtn'], title: 'No camera?', text: 'Use a photo of the code, or type the numbers printed next to it.' },
-  { tab: 'home', el: ['#nafBtn'], title: 'Check the NAFDAC number', text: 'Type the NAFDAC number printed near the barcode. It can expose a fake, but it can\'t prove a pack is genuine, because fakers copy real numbers.' },
+  { tab: 'home', el: ['#photoBtn', '#typeBtn'], title: 'No camera?', text: 'Use a photo of the code, or type the numbers printed on the pack: the NAFDAC number, batch and expiry, and the barcode digits if you like.' },
   { tab: 'home', el: ['#placeChip'], title: 'Set your town once', text: 'It helps GetCheckAm notice when the same code turns up in different towns.', tap: true },
   { example: true, el: ['#s-result .carton'], title: 'Your result', text: 'The stamp gives the verdict: No red flags, Check well, or Don\'t use. This example has a changed expiry date.' },
   { el: ['#s-result .checks li:nth-child(1)', '#s-result .checks li:nth-child(2)'], title: 'Why', text: 'Each line explains what was checked. Problems are listed first.' },
