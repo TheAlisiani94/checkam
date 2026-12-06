@@ -401,7 +401,7 @@ const NAF_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3
 function openNafdac(prefill) {
   const p = prefill || {};
   openSheet('<h2 id="sheetH">Check with the NAFDAC number</h2><p class="sub" style="margin-top:6px">Look for "NAFDAC Reg. No." on the pack, usually near the barcode, with the batch and expiry.</p>' +
-    (p.gtin ? '<p class="note" style="margin-top:8px">Barcode scanned: <b>' + esc(p.gtin.replace(/^0/, '')) + '</b>. CheckAm will compare it with the maker\'s records.</p>' : '') +
+    (p.gtin ? '<p class="note" style="margin-top:8px">Barcode scanned: <b>' + esc(p.gtin.replace(/^0/, '')) + '</b>. If the maker is on CheckAm, the barcode is compared with its records.</p>' : '') +
     '<div class="limit compact"><span>A NAFDAC number can expose a fake, but it can\'t prove a pack is genuine, because fakers copy real numbers.</span></div>' +
     '<label class="f" for="nNo">NAFDAC number</label><input class="input" id="nNo" autocomplete="off" autocapitalize="characters" placeholder="e.g. A4-1234" value="' + esc(p.no || '') + '">' +
     '<div class="row"><div><label class="f" for="nL">Batch <small>optional</small></label><input class="input" id="nL" autocomplete="off" autocapitalize="characters" value="' + esc(p.lot || '') + '"></div><div><label class="f" for="nE">Expiry <small>optional</small></label><input class="input" id="nE" type="month" value="' + esc(p.exp || '') + '"></div></div>' +
