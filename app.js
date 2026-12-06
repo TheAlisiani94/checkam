@@ -465,7 +465,7 @@ function evalNafdac(e) {
     else if (e.match === 'yes' && v.level === 'warn' && v.stamp === 'Compare') v = V('ok', 'Registered', 'Pack not confirmed', 'Registered with NAFDAC', 'Your pack matches NAFDAC\'s record. That does not prove this pack is genuine: check the seal, print and expiry.');
   } else if (o && o.found === false && !p) {
     v = V('warn', 'Check NAFDAC', 'Main register', 'Check this number on NAFDAC\'s main register', 'CheckAm can read NAFDAC\'s Greenbook, but this number is in NAFDAC\'s main register, which only you can open. It takes a minute.');
-    add('info', 'This number isn\'t in the Greenbook, NAFDAC\'s list of medicines, medical devices, herbal and veterinary products and disinfectants. That is normal for food, drinks, cosmetics and water, and does not mean the number is fake. NAFDAC\'s main register covers every product: check it below.');
+    add('info', 'This number isn\'t in NAFDAC\'s Greenbook. The Greenbook doesn\'t list every registered product: some medicines are missing, and food, drinks, cosmetics and water aren\'t in it at all. So this does not mean the number is fake. NAFDAC\'s main register covers every product: check it below.');
   } else if (greenbookDown && !r.offline && !p) {
     add('info', 'CheckAm couldn\'t reach NAFDAC\'s Greenbook just now. Check the number on NAFDAC\'s site below.');
   }
