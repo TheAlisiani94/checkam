@@ -158,6 +158,14 @@ label.f{display:block;font-weight:700;font-size:15px;margin:14px 0 6px}
 .card{background:var(--paper);border-radius:var(--r-lg);padding:20px;margin-top:16px}
 .done{display:grid;justify-items:center;text-align:center;gap:10px;padding:10px 0}
 .done svg{width:84px;height:84px}
+.info-links{padding:6px 18px;display:grid}
+.info-links a{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.info-links a:last-child{border-bottom:0}
+.info-links span{display:grid;flex:1}
+.info-links small{color:var(--soft);font-size:14px}
+.info-links svg{width:20px;height:20px;color:var(--soft)}
+.info-links a:hover b{text-decoration:underline}
+.note.copy{margin-top:10px;font-size:13px}
 .privacy summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}.privacy summary::-webkit-details-marker{display:none}.privacy summary::after{content:"+";margin-left:auto;font:800 24px/1 var(--display);color:var(--ok-ink)}.privacy[open] summary::after{content:"\2013"}.privacy ul{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px;color:var(--soft)}
 
 /* tab bar */
@@ -506,17 +514,12 @@ b.mine{color:var(--saffron-ink)}
       <button class="btn" id="installBtn" type="button">Add to home screen</button>
     </div>
     <p class="note">GetCheckAm looks for warning signs. It can't prove a pack is genuine, so when in doubt, ask a pharmacist and report to NAFDAC.</p>
-    <details class="card privacy">
-      <summary><h3 style="display:inline">How GetCheckAm uses your data</h3></summary>
-      <ul>
-        <li>You can use GetCheckAm without signing up. Your list of checks stays on your phone.</li>
-        <li>When you scan a pack, we save the pack's product number, batch, expiry, serial number, the town you set, the result, and a random number for your phone. We don't save your name, phone number or location from GPS.</li>
-        <li>This lets GetCheckAm warn people when the same code shows up in different places, and show alerts about suspicious packs.</li>
-        <li>If you sign up for alerts, we keep your name (if given), your WhatsApp number or email, and your state, only to send you alerts. We never sell or share them.</li>
-        <li>Tap "Stop updates" at any time and we stop sending alerts.</li>
-        <li>Data is stored with Supabase, a database service, on servers in the United States.</li>
-      </ul>
-    </details>
+    <nav class="card info-links" aria-label="About GetCheckAm">
+      <a href="about.html"><span><b>About GetCheckAm</b><small>Why it exists and who is behind it</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a href="privacy.html"><span><b>Privacy policy</b><small>What we save, and what we never do</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a href="terms.html"><span><b>Terms of use</b><small>What a result means, and fair use</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </nav>
+    <p class="note copy">© 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved.</p>
   </section>
 </main>
 

@@ -1,0 +1,24 @@
+/* Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE. */
+/* About, Terms and Privacy pages: same colours and type as the app, laid out for reading. */
+:root{color-scheme:light dark;--leaf:#0b6b45;--mint:light-dark(#eaf6ef,#07140e);--paper:light-dark(#fff,#0f2219);--ink:light-dark(#102019,#e8f3ec);--soft:light-dark(#4c5f55,#a5bdb0);--line:light-dark(#d3e6da,#21382c);--ok-ink:light-dark(#0b6b45,#5fe0a6);--display:"Gabarito",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mint);color:var(--ink);font:400 17px/1.65 var(--body)}
+a{color:var(--ok-ink)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(20px,calc((100% - 760px)/2));background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font:800 21px/1 var(--display);color:var(--ok-ink);text-decoration:none}
+.brand svg{width:32px;height:32px}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:700;text-decoration:none}
+.back svg{width:20px;height:20px}
+.docnav{display:flex;gap:8px;flex-wrap:wrap;padding:16px max(20px,calc((100% - 760px)/2)) 0}
+.docnav a{padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none;font-size:15px}
+.docnav a[aria-current=page]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.doc{padding:24px max(20px,calc((100% - 760px)/2)) 40px}
+.doc h1{font:800 clamp(32px,6vw,44px)/1.08 var(--display);margin:8px 0 12px;letter-spacing:-.01em}
+.doc h2{font:800 22px/1.2 var(--display);margin:32px 0 8px}
+.doc p,.doc li{max-width:68ch}
+.doc ul{padding-left:22px;display:grid;gap:8px}
+.lede{font-size:19px}
+.meta{color:var(--soft);font-size:15px;margin:0}
+.foot{border-top:1px solid var(--line);padding:20px max(20px,calc((100% - 760px)/2)) 40px;color:var(--soft);font-size:15px}
+.foot a{margin-right:16px}
+:focus-visible{outline:3px solid #f4b400;outline-offset:2px}

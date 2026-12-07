@@ -169,3 +169,5 @@ dialog.modal.pop.wide{width:min(880px,calc(100vw - 20px))}
 .need svg{width:24px;height:24px}
 .demo-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px}
 .demo-nav .back-link{margin:0}
+.site-foot{max-width:1100px;margin:40px auto 0;padding:20px;border-top:1px solid var(--line,rgba(0,0,0,.12));display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;opacity:.85}
+.site-foot span{margin-right:auto}

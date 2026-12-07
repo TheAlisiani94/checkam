@@ -988,7 +988,7 @@ function setupOnboarding() {
 $('nafdacStatic').innerHTML = nafdacBlock({});
 renderPlace();
 // Coming back from the business pages (partner.html links to ./#biz): open the Business tab directly.
-if (location.hash === '#biz') { history.replaceState(null, '', location.pathname); go('biz'); } else setupOnboarding();
+if (location.hash === '#biz' || location.hash === '#me') { const t = location.hash.slice(1); history.replaceState(null, '', location.pathname); go(t); } else setupOnboarding();
 if (navigator.onLine) { flushReports(); flushSignup(); checkBadge(); }
 addEventListener('online', () => { flushReports(); flushSignup(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').catch(() => {}); }

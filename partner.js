@@ -73,6 +73,7 @@ function renderAuth(mode, box) {
       '<label class="f" for="aEmail">Email</label><input class="input" id="aEmail" type="email" autocomplete="email" required>' +
       '<label class="f" for="aPass">Password <small>(at least 10 characters)</small></label><input class="input" id="aPass" type="password" autocomplete="' + (mode === 'up' ? 'new-password' : 'current-password') + '" required>' +
       '<p class="err" id="aErr" role="alert"></p>' +
+      (mode === 'up' ? '<p class="note" style="margin:4px 0 12px">By creating an account you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>.</p>' : '') +
       '<div class="stack" style="gap:10px"><button class="btn" id="aGo" type="submit">' + (mode === 'up' ? 'Create account' : 'Sign in') + '</button>' +
       '<button class="btn soft" type="button" id="aSwap">' + (mode === 'up' ? 'I already have an account' : 'Create an account instead') + '</button></div>' +
     '</form>';
