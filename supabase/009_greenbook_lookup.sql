@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm 009: look NAFDAC numbers up in NAFDAC's public Greenbook automatically.
 -- The Greenbook lists medicines, vaccines, medical devices, veterinary, herbal products and disinfectants
 -- that are Active or in Ongoing Renewal. Food, drinks, cosmetics and water are not in it, and NAFDAC's other

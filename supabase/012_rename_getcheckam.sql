@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- GetCheckAm 012: the app is now called GetCheckAm. Renames the name inside
 -- every live function's text (emails and messages); nothing else changes.
 do $$

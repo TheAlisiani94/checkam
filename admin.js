@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 /* GetCheckAm admin: review manufacturer applications, record checks, issue codes, send queued messages. */
 (() => {
 'use strict';

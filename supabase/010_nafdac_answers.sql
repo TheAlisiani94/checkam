@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm 010: remember what buyers found on NAFDAC's own site.
 -- NAFDAC's Verify Products page is protected by reCAPTCHA, so CheckAm can't read it. When a buyer checks it
 -- and taps what it showed, the answer is kept (one per phone per number) and shown to the next buyer,

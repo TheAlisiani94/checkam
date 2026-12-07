@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm 007: approved manufacturers add new products themselves.
 -- A product whose GTIN starts with the company's verified GS1 prefix is live at once;
 -- any other GTIN waits for an admin to check it against GS1 records before it can show Genuine.

@@ -78,3 +78,7 @@ Version 1 collects sign-ups. To start, send alerts by hand: filter `subscribers`
 - **admin.html**: reviewers confirm each check against the public records (links are on each check), attach evidence, issue codes and print the courier letter. When all 8 checks pass, the company is approved automatically and notices for NAFDAC and PCN are queued in the Outbox. The first signed-in account to press "Claim owner access" becomes the owner and can add reviewers.
 - **agency.html**: the private link in each agency notice. The agency can object (the company is suspended at once and told to contact the agency) or withdraw the objection (approval returns automatically).
 - In Supabase **Authentication > Providers > Email**, keep "Confirm email" off until the domain email is set up, because Supabase's built-in email only reaches project members. Company emails are verified by the GetCheckAm email code instead.
+
+## Copyright
+
+Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. See [LICENSE](LICENSE).

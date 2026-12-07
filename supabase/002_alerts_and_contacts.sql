@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm update 002: separate email / WhatsApp, richer reports, grouped alerts.
 -- Run once in Supabase > SQL Editor after schema.sql. Safe to run again.
 

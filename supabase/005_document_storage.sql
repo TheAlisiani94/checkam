@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm update 005: private storage for manufacturer documents and reviewer evidence.
 -- Run once in Supabase > SQL Editor after 004.
 -- Files live in the private bucket "mfr-docs" under <manufacturer id>/...

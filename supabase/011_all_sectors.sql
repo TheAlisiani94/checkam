@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm 011: manufacturers of every NAFDAC-regulated product, not only medicines.
 -- The PCN premises licence applies only to medicines; food, drinks, cosmetics, water and other
 -- makers need the other five checks. PCN is notified only about medicine makers.

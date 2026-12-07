@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm 008: checking a pack by its NAFDAC number.
 -- A NAFDAC number shows a product is registered. Fakers copy real numbers, so this check can catch
 -- fakes (unknown number, number of another product, unknown batch, changed expiry) but never says Genuine.
