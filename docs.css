@@ -1,4 +1,4 @@
-/* Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE. */
+/* Copyright (c) 2026 GetCheckAm. All rights reserved. GetCheckAm is proprietary; see LICENSE. */
 /* About, Terms and Privacy pages: same colours and type as the app, laid out for reading. */
 :root{color-scheme:light dark;--leaf:#0b6b45;--mint:light-dark(#eaf6ef,#07140e);--paper:light-dark(#fff,#0f2219);--ink:light-dark(#102019,#e8f3ec);--soft:light-dark(#4c5f55,#a5bdb0);--line:light-dark(#d3e6da,#21382c);--ok-ink:light-dark(#0b6b45,#5fe0a6);--display:"Gabarito",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif}
 *{box-sizing:border-box}

@@ -1,4 +1,4 @@
--- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
+-- Copyright (c) 2026 GetCheckAm. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm update 003: searchable, filterable alerts with paging.
 -- Run once in Supabase > SQL Editor after 002. Safe to run again.
 

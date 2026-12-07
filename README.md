@@ -81,4 +81,4 @@ Version 1 collects sign-ups. To start, send alerts by hand: filter `subscribers`
 
 ## Copyright
 
-Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. See [LICENSE](LICENSE).
+Copyright (c) 2026 GetCheckAm. All rights reserved. See [LICENSE](LICENSE).

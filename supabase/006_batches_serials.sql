@@ -1,4 +1,4 @@
--- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
+-- Copyright (c) 2026 GetCheckAm. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm update 006: batches, serial numbers and "Genuine" results; 6 verification checks;
 -- automatic email code on submission. Run once after 005. Safe to run again.
 

@@ -1,4 +1,4 @@
--- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
+-- Copyright (c) 2026 GetCheckAm. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm backend for Supabase (free tier is enough to start).
 -- Run this whole file once in Supabase > SQL Editor > New query > Run.
 --

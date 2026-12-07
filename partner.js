@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
+// Copyright (c) 2026 GetCheckAm. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 /* GetCheckAm partner portal: manufacturer sign-up, application, documents and verification status. */
 (() => {
 'use strict';

@@ -1,4 +1,4 @@
--- Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
+-- Copyright (c) 2026 GetCheckAm. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 -- CheckAm update 004: manufacturer verification.
 -- Run once in Supabase > SQL Editor after 003. Safe to run again.
 --

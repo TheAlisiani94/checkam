@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
+// Copyright (c) 2026 GetCheckAm. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 // GetCheckAm settings.
 // Leave these empty and the app still works: every check runs on the phone,
 // but the copy check, community alerts and sign-ups need the free Supabase

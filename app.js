@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Dr. Alexander Chukwuemeka Isiani. All rights reserved. GetCheckAm is proprietary; see LICENSE.
+// Copyright (c) 2026 GetCheckAm. All rights reserved. GetCheckAm is proprietary; see LICENSE.
 /* GetCheckAm — product pack checker for every NAFDAC-regulated product. Plain JavaScript, no build step. */
 (() => {
 'use strict';
